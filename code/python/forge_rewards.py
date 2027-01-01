@@ -67,11 +67,12 @@ def install(game, choose_cards=False):
     def open_pick(run):
         eligible = run.pop(PENDING, None)
         if eligible:
-            option = {"id": SKIP, "name": "Forge choice · Pass", "sprite": "assets/card-back.jpg",
+            option = {"id": SKIP, "name": "Forge choice · Pass", "sprite": "card-back.jpg",
                       "main": [], "extra": []}
+            choices = [*eligible[:3], option]
             run["reward_slots"] = {
-                "kind": "deck", "duel": run["duel"]["id"], "source": eligible,
-                "choices": [*eligible[:3], option], "pending": True, CHOICE: True,
+                "kind": "deck", "duel": run["duel"]["id"], "source": choices,
+                "choices": choices, "pending": True, CHOICE: True,
             }
 
     @wraps(original_accept)

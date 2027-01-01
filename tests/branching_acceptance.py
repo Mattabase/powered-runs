@@ -120,6 +120,7 @@ for seat_choosing in (0, 1):
         assert offer[forge_rewards.CHOICE] and offer["pending"]
         assert any("Named support" in choice["name"] for choice in offer["choices"][:-1])
         assert offer["choices"][-1]["id"] == forge_rewards.SKIP
+        assert offer["source"] == offer["choices"], "Every native display slot needs a source entry"
         team = TagCampaign.restore(team.checkpoint())
         offer = team.players[seat]["reward_slots"]
         before = team.players[seat]["pool"][:]
