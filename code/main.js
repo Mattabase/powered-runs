@@ -264,7 +264,17 @@ function labelRivalRewards() {
   const observer = new MutationObserver(() => {
     const dialog = document.querySelector("dialog[open]");
     const screen = dialog?.querySelector(".engine-rewards");
-    if (!screen) return;
+    if (!screen) {
+      const cardRewards = dialog?.querySelector(".reward-screen");
+      if (cardRewards?.querySelector("[data-reward-reroll]") && !cardRewards.querySelector("[data-powered-reward-hint]")) {
+        const hint = document.createElement("p");
+        hint.className = "muted";
+        hint.dataset.poweredRewardHint = "";
+        hint.textContent = "With deck fit enabled, paid rerolls favor eligible support when available. Otherwise they use the defeated deck.";
+        cardRewards.querySelector(".reward-status")?.before(hint);
+      }
+      return;
+    }
     const names = Array.from(screen.querySelectorAll(".reward-name"), name => name.textContent);
     const forge = names.some(name => name.startsWith("Forge choice ·"));
     if (!forge && !names.some(name => name.startsWith("Rival prize ·"))) return;
@@ -274,6 +284,13 @@ function labelRivalRewards() {
       if (button.textContent === "View Deck") button.textContent = "View Card";
     }
     if (forge) {
+      if (!screen.querySelector("[data-powered-reward-hint]")) {
+        const hint = document.createElement("p");
+        hint.className = "muted";
+        hint.dataset.poweredRewardHint = "";
+        hint.textContent = "Choose one free card for your own collection, or Pass. Your teammate makes a separate choice in Tag.";
+        screen.querySelector(".reward-status")?.before(hint);
+      }
       for (const button of screen.querySelectorAll("[data-reward-reroll]")) button.hidden = true;
     }
   });

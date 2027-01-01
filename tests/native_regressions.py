@@ -80,7 +80,7 @@ def test_transform():
 
 def test_salvage():
     r = new_run()
-    r.update(mod_vars={"powered-runs:workshop_pass": 1}, gold=100)
+    r.update(mod_vars={"powered-runs:workshop_pass": 1}, gold=100, pack_ids=[])
     cards = [card for card in game.BY_ID if card not in r["pool"]][:3]
     index = len(r["pool"])
     r["pool"].extend(cards)
@@ -465,3 +465,50 @@ def test_toolbox_quick_start():
 
 
 test_toolbox_quick_start()
+
+def test_paid_deck_fit_reroll():
+    mage, support, ordinary = [game.BY_NAME[name]["id"] for name in (
+        "Dark Magician", "Dark Magic Attack", "Fissure"
+    )]
+    cfg = mod_events.options()["powered-runs"]
+    previous = cfg["deck_fit_slots"]
+    def stage(run, source):
+        run.update(pool=[mage, ordinary], selected=[0], pack_ids=[], stage="shop",
+                   duel={"id":"fit-reroll"}, last_reward_cards=[ordinary], last_reward_card=ordinary)
+        run["reward_slots"] = {"duel":"fit-reroll", "indices":[1], "source":source, "pending":True}
+    try:
+        cfg["deck_fit_slots"] = "3"
+        solo = new_run()
+        solo["gold"] = 30
+        stage(solo, [ordinary, support])
+        assert reward_slots.reroll(solo, 0, random.Random(1)) == support
+        assert solo["gold"] == 15 and solo["pool"] == [mage, support]
+        assert solo["reward_slots"]["source"] == [ordinary, support]
+        assert reward_slots.reroll(solo, 0, random.Random(1)) == ordinary
+        assert solo["gold"] == 0
+        before = copy.deepcopy(solo)
+        rejects(lambda: reward_slots.reroll(solo, 0, random.Random(1)), "Not enough coins")
+        assert solo == before
+
+        room = new_tag()
+        room.shared["gold"] = 70
+        room.sync()
+        for run in room.players:
+            stage(run, [ordinary, support])
+        assert room.apply(1, "reward-reroll", 0) == support
+        assert room.shared["gold"] == 55 and room.players[0]["pool"] == [mage, ordinary]
+        room = TagCampaign.restore(room.checkpoint())
+        assert room.players[1]["pool"] == [mage, support]
+        assert room.apply(0, "reward-reroll", 0) == support and room.shared["gold"] == 40
+
+        cfg["deck_fit_slots"] = "0"
+        stage(solo, [ordinary, support])
+        solo["gold"] = 30
+        assert reward_slots.reroll(solo, 0, random.Random(1)) == ordinary
+        assert solo["gold"] == 15
+    finally:
+        cfg["deck_fit_slots"] = previous
+    print("PASS paid rerolls prefer legal support, keep native charges and fallback, and isolate Tag cards")
+
+
+test_paid_deck_fit_reroll()

@@ -2,6 +2,7 @@
 
 from collections import Counter
 from functools import wraps
+import random
 from . import millennium_combos, paths
 
 MOD_ID = "powered-runs"
@@ -148,11 +149,53 @@ def _target_cards(run, source, start, slots, game):
     run["last_reward_card"] = rewards[0]
 
 
+def _slot_budget(run):
+    bonus = paths.rank(run, "forge")
+    if paths.strength() == 1 and bonus:
+        bonus = (bonus + 1) // 2
+    return configured_slots() + bonus + millennium_combos.fit_bonus(run)
+
+
+class _FittingReroll:
+    def __init__(self, rng, candidates):
+        self.rng = rng
+        self.candidates = candidates
+
+    def __getattr__(self, name):
+        return getattr(self.rng, name)
+
+    def choice(self, source):
+        return self.rng.choice(self.candidates)
+
+
+def _reroll_candidates(run, slot, game):
+    import random_cards
+
+    offer = run.get("reward_slots") or {}
+    indices = offer.get("indices") or ()
+    if (offer.get("kind") == "deck" or not offer.get("pending") or not offer.get("source")
+            or not _slot_budget(run) or random_cards.has_pool(run)
+            or type(slot) is not int or not 0 <= slot < len(indices)):
+        return ()
+    pool = run["pool"]
+    index = indices[slot]
+    if not 0 <= index < len(pool) or index in run.get("selected", ()) or pool[index] not in game.BY_ID:
+        return ()
+    previous = game.limit_identity(pool[index])
+    _, owned, candidates = _ranked_cards(run, offer["source"], min(indices), game)
+    candidates = [candidate for candidate in candidates if candidate[2] != previous]
+    if not candidates:
+        return ()
+    best = max((rating, -owned[identity]) for rating, _, identity, _ in candidates)
+    return [card for rating, card, identity, _ in candidates if (rating, -owned[identity]) == best]
+
+
 def install(game):
     """Wrap the native reward slots for both solo and each player in Tag."""
     import reward_slots
 
     original = reward_slots.prepare
+    native_reroll = reward_slots.reroll
     if getattr(original, "_powered_deck_fit", False):
         return
 
@@ -162,10 +205,13 @@ def install(game):
         # reroll-source semantics are preserved for existing shop clients.
         original(run, source, start)
         offer = run.get("reward_slots") or {}
-        bonus = paths.rank(run, "forge")
-        if paths.strength() == 1 and bonus:
-            bonus = (bonus + 1) // 2
-        _target_cards(run, offer.get("source", ()), start, configured_slots() + bonus + millennium_combos.fit_bonus(run), game)
+        _target_cards(run, offer.get("source", ()), start, _slot_budget(run), game)
+
+    @wraps(native_reroll)
+    def reroll(run, slot, rng=random):
+        candidates = _reroll_candidates(run, slot, game)
+        return native_reroll(run, slot, _FittingReroll(rng, candidates) if candidates else rng)
 
     prepare._powered_deck_fit = True
     reward_slots.prepare = prepare
+    reward_slots.reroll = reroll
