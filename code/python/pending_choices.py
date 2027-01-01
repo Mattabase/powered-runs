@@ -19,7 +19,8 @@ def install():
 
     def advance(players):
         lead = players[0]
-        if lead.get("relic_offer") or (lead.get(rest.STATE) or {}).get("preview") or native_choice_pending(players):
+        rest_state = lead.get(rest.STATE) or {}
+        if lead.get("relic_offer") or rest_state.get("preview") or rest_state.get("bargain") or native_choice_pending(players):
             return
         paths._queue(lead)
         rest._queue(lead, players)

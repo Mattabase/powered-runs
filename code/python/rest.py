@@ -54,7 +54,7 @@ def _queue(run, team=None):
             run[STATE]["pending"] = False
             _clear(run)
         return
-    if run.get("relic_offer") or (run.get(STATE) or {}).get("preview"):
+    if run.get("relic_offer") or any((run.get(STATE) or {}).get(key) for key in ("preview", "bargain")):
         return
     players = team or [run]
     if pending_choices.native_choice_pending(players):
@@ -152,23 +152,36 @@ def _choose_target(team, seat, key, game):
 
 
 def _propose_bargain(team, key):
-    host, guest = team
+    host = team[0]
     terms = bargains.terms(key)
     if terms is None or key not in bargains.offers(host):
         raise ValueError("This curse bargain is unavailable.")
     proposal = {"key": key, "terms": list(terms)}
     host[STATE]["bargain"] = proposal
-    title = bargains.offer_title(proposal)
-    for player, options in ((host, [bargains.DECLINE]), (guest, list(bargains.RESPONSES))):
-        player["relic_offer"] = {"title": title, "options": options, "rerolls_left": 0}
-        player["relic_picks"] = 1
+    host["relic_offer"] = {
+        "title": bargains.offer_title(proposal), "options": list(bargains.RESPONSES), "rerolls_left": 0,
+    }
+    host["relic_picks"] = 1
 
 
-def _reply_bargain(run, team, key):
+def _reply_bargain(run, team, seat, key):
     proposal = run[STATE].get("bargain") or {}
     if not proposal:
         raise ValueError("This curse bargain is no longer pending.")
+    if seat == 0 and key == bargains.AGREE:
+        if proposal.get("host_approved"):
+            raise ValueError("The teammate still needs to approve this bargain.")
+        proposal["host_approved"] = True
+        _clear(run)
+        guest = team[1]
+        guest["relic_offer"] = {
+            "title": bargains.offer_title(proposal), "options": list(bargains.RESPONSES), "rerolls_left": 0,
+        }
+        guest["relic_picks"] = 1
+        return
     if key == bargains.AGREE:
+        if not proposal.get("host_approved"):
+            raise ValueError("The host still needs to approve this bargain.")
         service = proposal["key"]
         if list(bargains.terms(service) or ()) != proposal["terms"]:
             raise ValueError("The terms changed. Decline and reopen the rest stop to see the new offer.")
@@ -208,7 +221,7 @@ def _settle(run, key, team, seat=0):
         _choose_target(team, seat, key, campaign)
         return
     if key in bargains.RESPONSES:
-        _reply_bargain(run, team, key)
+        _reply_bargain(run, team, seat, key)
         return
     if key in bargains.CHOICES:
         if len(team) > 1:

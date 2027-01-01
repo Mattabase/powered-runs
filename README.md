@@ -32,7 +32,7 @@ Tested on Rogue Duelist 0.2.74 with Complete Collection 3.0.38 in online Tag. Co
 
 Choose **Upgrade a monster** or **Transform a spare card**, then use **Show another target** to compare eligible cards. Confirm the preview you want. In Tag, each player confirms or passes on their own card. Either player can cancel while their preview is open. If both pass, the rest stop stays available.
 
-When the host proposes a Curse Bargain, both players see the exact shared coin reward and next-duel LP penalty. The teammate can accept or decline. The team receives the reward once after acceptance.
+When the host selects a Curse Bargain, the game shows the exact shared coin reward and next-duel LP penalty before confirmation. After the host approves, their teammate sees the same terms and can accept or decline. The team receives the reward once after acceptance.
 
 ## Release maintenance
 
