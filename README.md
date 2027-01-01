@@ -26,3 +26,9 @@ Tested on Rogue Duelist 0.2.74 with Complete Collection 3.0.38 in online Tag. Co
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.
 
 Powered Runs is an unofficial fan mod.
+
+## Local checks and candidate builds
+
+Run `node --test tests/relay-compat.test.mjs` and run `tests/test_bank_ledger.py` with Python 3.12. The optional `tests/engine_acceptance.py` takes the path to a disposable, already extracted Rogue Duelist campaign runtime with this mod enabled. It writes test saves inside that runtime. Use a dedicated fixture directory, separate from the desktop game and its saves. The repository ships only the mod and its fixtures.
+
+Run `tools/package.py --out Powered-Runs-0.17.0.zip` with Python 3.12 to build a reproducible ZIP. The packager keeps mod files at the archive root and excludes development scripts and tests.
