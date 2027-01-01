@@ -125,6 +125,57 @@ def _millennium_offer(run):
         run["relic_picks"] = 1
 
 
+def _signature_deck(game, run):
+    """Tune the native starter deck around up to two cards already in the pool."""
+    import relic_affinity
+    from .deck_fit import _archetypes
+
+    pool = run["pool"]
+    signatures = [card for card in run["guaranteed"] if card in game.BY_ID]
+    if not signatures:
+        return 0
+    support = relic_affinity.related_ids(signatures)
+    themes = set().union(*(_archetypes(game.BY_ID[card], relic_affinity) for card in signatures))
+
+    def affinity(index):
+        card = pool[index]
+        named = relic_affinity.canonical_id(card) in support
+        themed = bool(themes & _archetypes(game.BY_ID[card], relic_affinity))
+        return 2 * named + themed
+
+    def role(index):
+        card = pool[index]
+        return (game.BY_ID[card]["data"]["type"] & 7,
+                game.normal_starter(card), game.needs_fusion_monster(card))
+
+    selected = set(run["selected"])
+    protected = set(signatures)
+    candidates = sorted((i for i, card in enumerate(pool)
+                         if i not in selected and card in game.BY_ID and not game.is_extra(card)
+                         and card not in protected and affinity(i)),
+                        key=lambda index: (-affinity(index), -game.auto_score(run, index)))
+    changed = 0
+    for candidate in candidates:
+        eligible = [
+            index for index in selected if pool[index] not in protected
+            and affinity(index) < affinity(candidate) and role(index) == role(candidate)
+        ]
+        if not eligible:
+            continue
+        removed = min(eligible, key=lambda index: (affinity(index), game.auto_score(run, index), index))
+        trial = selected - {removed} | {candidate}
+        previous = run["selected"]
+        run["selected"] = sorted(trial)
+        if game.validate(run):
+            run["selected"] = previous
+            continue
+        selected = trial
+        changed += 1
+        if changed == 2:
+            break
+    return changed
+
+
 def _start(game, run, rng=random):
     import content
     import mod_events
@@ -174,6 +225,8 @@ def _start(game, run, rng=random):
         run["selected"] = original_selection
         return
     run[RUN_KEY]["quick"] = True
+    if mode == "signature":
+        run[RUN_KEY]["signature_support"] = _signature_deck(game, run)
     if mode == "fast":
         # Packs are already dealt into the pool. This list drives the opening
         # animation, while pack_ids stays available to the reward system.

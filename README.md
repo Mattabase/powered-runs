@@ -40,6 +40,10 @@ When the host selects a Curse Bargain, the game shows the exact shared coin rewa
 
 When the host proposes a mystery gamble, the guest can take the same gamble or choose the safe reward for both players. The game settles the reward after the guest responds.
 
+## Signature Quick Start in 0.18.5
+
+Once a duelist unlocks Quick Start, select **Build around signature cards** under **Mastery Quick Start** to prefer up to two fitting cards the duelist already owns in the run. The mode keeps the deck legal and preserves the opening pack presentation.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.

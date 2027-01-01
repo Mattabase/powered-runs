@@ -312,3 +312,48 @@ def test_team_mystery_veto():
 
 
 test_team_mystery_veto()
+
+def test_signature_quick_start():
+    run = new_run()
+    mage, fissure, support = [game.BY_NAME[name]["id"] for name in (
+        "Dark Magician", "Fissure", "Dark Magic Attack"
+    )]
+    run["guaranteed"] = [mage]
+    run["pool"] = [mage] + [card for card in run["pool"] if card not in (mage, fissure, support)]
+    game.auto_deck(run)
+    index = len(run["pool"])
+    run["pool"].extend([fissure, support])
+    run["selected"].append(index)
+    before = list(run["pool"])
+    assert game.validate(run) is None
+    assert mastery._signature_deck(game, run)
+    assert game.validate(run) is None and 0 in run["selected"]
+    assert index + 1 in run["selected"] and run["pool"] == before
+    print("PASS Signature Quick Start prefers an owned named-support card without adding cards")
+
+
+test_signature_quick_start()
+
+def test_signature_mode_entry_points():
+    profile = storage.profile()
+    try:
+        updated = copy.deepcopy(profile)
+        updated[mastery.PROFILE_KEY] = {mastery._key(seat): {"quick-start-unlock": 2} for seat in (0, 1)}
+        storage.write(storage.ROOT / "profile.json", updated)
+        options = mod_events.options()["powered-runs"]
+        previous_mode = options["mastery_quick_start"]
+        options["mastery_quick_start"] = "signature"
+        try:
+            solo = game.new_run(0, random.Random(103))
+            assert solo[mastery.RUN_KEY]["quick"] and "signature_support" in solo[mastery.RUN_KEY]
+            room = TagCampaign([0, 1], [updated, updated], seed=104)
+            assert all(run[mastery.RUN_KEY]["quick"] and "signature_support" in run[mastery.RUN_KEY]
+                       and game.validate(run) is None for run in room.players)
+        finally:
+            options["mastery_quick_start"] = previous_mode
+    finally:
+        storage.write(storage.ROOT / "profile.json", profile)
+    print("PASS Signature Quick Start runs from Solo and both Tag new-run entry points")
+
+
+test_signature_mode_entry_points()
