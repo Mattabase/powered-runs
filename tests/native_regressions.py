@@ -288,3 +288,27 @@ def test_shared_assault():
 
 
 test_shared_assault()
+
+def test_team_mystery_veto():
+    for reply, multiplier in ((mystery.VETO_RISK, 1), (mystery.ACCEPT_RISK, 2)):
+        room = new_tag()
+        starting = room.shared["gold"]
+        for seat, player in enumerate(room.players):
+            player.update(last_gold=0, last_rewards={}, last_reward_notes={})
+            player[mystery.PENDING] = {
+                "event": "Hidden Treasury", "source": [], "duel_id": "consent",
+                "high": True, "power": 2, "pay": seat == 0,
+            }
+        mystery._queue(room.players[0])
+        room.apply(0, "relic-pick", mystery.RISK)
+        assert room.shared["gold"] == starting
+        room = TagCampaign.restore(room.checkpoint())
+        assert not room.players[0]["relic_offer"]
+        room.apply(1, "relic-pick", reply)
+        assert room.shared["gold"] == starting + 70 * multiplier
+        assert all(not player.get(mystery.PENDING) and not player["relic_offer"] for player in room.players)
+        rejects(lambda: room.apply(1, "relic-pick", reply), "already closed")
+    print("PASS a Tag mystery gamble waits for the guest and pays the accepted reward once")
+
+
+test_team_mystery_veto()

@@ -151,6 +151,18 @@
       "description": "Return to the other rest choices without spending this stop."
     },
     {
+      "key": "powered_mystery_accept_risk",
+      "art": "Reload",
+      "name": "Accept team gamble",
+      "description": "Both players take the gamble. There is an equal chance of double or half the safe reward."
+    },
+    {
+      "key": "powered_mystery_veto_risk",
+      "art": "Precious Cards from Beyond",
+      "name": "Take the safe reward",
+      "description": "Decline the gamble. Both players receive the ordinary event reward once."
+    },
+    {
       "key": "powered_mystery_safe",
       "art": "Precious Cards from Beyond",
       "name": "Take the safe reward",

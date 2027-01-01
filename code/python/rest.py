@@ -57,7 +57,7 @@ def _queue(run, team=None):
     if run.get("relic_offer") or any((run.get(STATE) or {}).get(key) for key in ("preview", "bargain")):
         return
     players = team or [run]
-    if pending_choices.native_choice_pending(players):
+    if pending_choices.native_choice_pending(players) or pending_choices.mystery_gamble_pending(run):
         return
     options = [HEAL]
     if any(deck_fit.refit_card(player, campaign) is not None for player in players):

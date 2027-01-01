@@ -10,6 +10,11 @@ def native_choice_pending(players):
                for run in players)
 
 
+def mystery_gamble_pending(run):
+    from . import mystery
+    return bool((run.get(mystery.PENDING) or {}).get("awaiting_teammate"))
+
+
 def install():
     import choice_relics
     import reward_slots
@@ -20,7 +25,8 @@ def install():
     def advance(players):
         lead = players[0]
         rest_state = lead.get(rest.STATE) or {}
-        if lead.get("relic_offer") or rest_state.get("preview") or rest_state.get("bargain") or native_choice_pending(players):
+        if (lead.get("relic_offer") or rest_state.get("preview") or rest_state.get("bargain")
+                or mystery_gamble_pending(lead) or native_choice_pending(players)):
             return
         paths._queue(lead)
         rest._queue(lead, players)

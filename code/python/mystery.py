@@ -11,6 +11,10 @@ PENDING = "powered_mystery_reward"
 SAFE = "powered_mystery_safe"
 RISK = "powered_mystery_risk"
 CHOICES = (SAFE, RISK)
+ACCEPT_RISK = "powered_mystery_accept_risk"
+VETO_RISK = "powered_mystery_veto_risk"
+RISK_RESPONSES = (ACCEPT_RISK, VETO_RISK)
+RISK_TITLE = "Team gamble · "
 TITLE = "Mystery reward · "
 LABEL = " · Mystery event after win (coins, healing or bonus cards)"
 EVENTS = ("Hidden Treasury", "Healing Spring", "Wandering Collector")
@@ -138,7 +142,7 @@ def _award(game, run, active, source, numerator=1, denominator=1, immediate=True
 
 def _queue(run):
     pending = run.get(PENDING)
-    if pending and not run.get("relic_offer"):
+    if pending and not pending.get("awaiting_teammate") and not run.get("relic_offer"):
         run["relic_offer"] = {
             "title": TITLE + pending["event"], "options": list(CHOICES), "rerolls_left": 0,
         }
@@ -160,11 +164,30 @@ def _alchemy(game, player, count, power):
     return changes
 
 
+def _current_offer(run):
+    pending = run.get(PENDING)
+    return pending and (run.get("relic_offer") or {}).get("title") == TITLE + pending["event"]
+
+
+def _propose_risk(host, guest):
+    if not _current_offer(host) or guest.get("relic_offer"):
+        raise ValueError("Resolve the queued rewards before proposing a mystery gamble.")
+    pending = host[PENDING]
+    pending["awaiting_teammate"] = True
+    host["relic_offer"] = None
+    host["relic_picks"] = 0
+    guest["relic_offer"] = {
+        "title": RISK_TITLE + pending["event"],
+        "options": list(RISK_RESPONSES),
+        "rerolls_left": 0,
+    }
+    guest["relic_picks"] = 1
+
+
 def _claim(game, players, key):
     lead = players[0]
     pending = lead.get(PENDING)
-    if (not pending or key not in CHOICES
-            or (lead.get("relic_offer") or {}).get("title") != TITLE + pending["event"]):
+    if not _current_offer(lead) and not (pending or {}).get("awaiting_teammate"):
         raise ValueError("This mystery reward has already closed.")
     ratio = (1, 1) if key == SAFE else (2, 1) if pending["high"] else (1, 2)
     upgrades = (
@@ -292,11 +315,27 @@ def install(game, choose_rewards=False, expanded_events=False, extra_events=Fals
 
     @wraps(original_action)
     def action(room, seat, name, value):
-        if name == "relic-pick" and value in CHOICES:
-            if seat != 0 or room.phase != "shop":
+        if name == "relic-pick" and value in CHOICES + RISK_RESPONSES:
+            if room.phase != "shop" or (seat == 0) != (value in CHOICES):
                 raise ValueError("The host chooses the team's mystery reward.")
             paths.require_idle_trade(room)
-            _claim(game, room.players, value)
+            host, guest = room.players
+            if value == RISK:
+                _propose_risk(host, guest)
+                room.try_leave()
+                return
+            if value in RISK_RESPONSES:
+                pending = host.get(PENDING) or {}
+                if (not pending.get("awaiting_teammate")
+                        or value not in (guest.get("relic_offer") or {}).get("options", ())):
+                    raise ValueError("This mystery gamble has already closed.")
+                _claim(game, room.players, RISK if value == ACCEPT_RISK else SAFE)
+                guest["relic_offer"] = None
+                guest["relic_picks"] = 0
+            else:
+                if not _current_offer(host):
+                    raise ValueError("This mystery reward has already closed.")
+                _claim(game, room.players, value)
             room.shared.update(lp=room.players[0]["lp"], gold=room.players[0]["gold"])
             room.sync()
             room.try_leave()
@@ -312,7 +351,7 @@ def install(game, choose_rewards=False, expanded_events=False, extra_events=Fals
 
     @wraps(original_random)
     def random_relic(run, key):
-        return key not in CHOICES and original_random(run, key)
+        return key not in CHOICES + RISK_RESPONSES and original_random(run, key)
 
     @wraps(original_routes)
     def routes(room, *args, **kwargs):
