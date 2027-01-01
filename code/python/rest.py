@@ -14,7 +14,7 @@ LABEL = " · Rest stop after win"
 
 def _is_rest(offer):
     title = (offer or {}).get("title", "").replace("\u00c2\u00b7", "\u00b7")
-    return title == TITLE or title.startswith(card_work.PREVIEW)
+    return title == TITLE or title.startswith((card_work.PREVIEW, bargains.PREVIEW))
 
 
 def label_routes(run, rewards):
@@ -151,6 +151,39 @@ def _choose_target(team, seat, key, game):
         _clear(player)
 
 
+def _propose_bargain(team, key):
+    host, guest = team
+    terms = bargains.terms(key)
+    if terms is None or key not in bargains.offers(host):
+        raise ValueError("This curse bargain is unavailable.")
+    proposal = {"key": key, "terms": list(terms)}
+    host[STATE]["bargain"] = proposal
+    title = bargains.offer_title(proposal)
+    for player, options in ((host, [bargains.DECLINE]), (guest, list(bargains.RESPONSES))):
+        player["relic_offer"] = {"title": title, "options": options, "rerolls_left": 0}
+        player["relic_picks"] = 1
+
+
+def _reply_bargain(run, team, key):
+    proposal = run[STATE].get("bargain") or {}
+    if not proposal:
+        raise ValueError("This curse bargain is no longer pending.")
+    if key == bargains.AGREE:
+        service = proposal["key"]
+        if list(bargains.terms(service) or ()) != proposal["terms"]:
+            raise ValueError("The terms changed. Decline and reopen the rest stop to see the new offer.")
+        paid = bargains.accept(team, service)
+        run[STATE].pop("bargain")
+        for player in team:
+            player[STATE] = {**run[STATE], "pending": False, "choice": service, "coins": paid}
+            _clear(player)
+    else:
+        run[STATE].pop("bargain")
+        for player in team:
+            _clear(player)
+        _queue(run, team)
+
+
 def _settle(run, key, team, seat=0):
     import campaign
 
@@ -174,7 +207,13 @@ def _settle(run, key, team, seat=0):
             return
         _choose_target(team, seat, key, campaign)
         return
+    if key in bargains.RESPONSES:
+        _reply_bargain(run, team, key)
+        return
     if key in bargains.CHOICES:
+        if len(team) > 1:
+            _propose_bargain(team, key)
+            return
         paid = bargains.accept(team, key)
         for player in team:
             player[STATE] = {**run[STATE], "pending": False, "choice": key, "coins": paid}
@@ -262,8 +301,8 @@ def install():
 
     @wraps(original_apply)
     def action(room, seat, name, value):
-        if name == "relic-pick" and value in CHOICES + bargains.CHOICES + card_work.CHOICES:
-            if room.phase != "shop" or (seat != 0 and value not in (card_work.CONFIRM, card_work.CANCEL, card_work.NEXT, card_work.PASS)):
+        if name == "relic-pick" and value in CHOICES + bargains.CHOICES + bargains.RESPONSES + card_work.CHOICES:
+            if room.phase != "shop" or (seat != 0 and value not in bargains.RESPONSES + (card_work.CONFIRM, card_work.CANCEL, card_work.NEXT, card_work.PASS)):
                 raise ValueError("The host confirms the team's rest stop choice.")
             paths.require_idle_trade(room)
             _settle(room.players[0], value, room.players, seat)
@@ -279,7 +318,7 @@ def install():
 
     @wraps(original_random)
     def random_relic(run, key):
-        return key not in CHOICES + bargains.CHOICES + card_work.CHOICES and original_random(run, key)
+        return key not in CHOICES + bargains.CHOICES + bargains.RESPONSES + card_work.CHOICES and original_random(run, key)
 
     @wraps(original_view)
     def view(room, seat):

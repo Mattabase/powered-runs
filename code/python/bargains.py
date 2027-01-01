@@ -9,6 +9,10 @@ STATE = "powered_curse_bargain"
 BLOOD = "powered_bargain_blood"
 RIVAL = "powered_bargain_rival"
 CHOICES = (BLOOD, RIVAL)
+AGREE = "powered_bargain_agree"
+DECLINE = "powered_bargain_decline"
+RESPONSES = (AGREE, DECLINE)
+PREVIEW = "Tag curse bargain"
 TERMS = {
     1: {BLOOD: (60, 1000, 0), RIVAL: (80, 0, 1800)},
     2: {BLOOD: (90, 1500, 0), RIVAL: (120, 0, 2500)},
@@ -34,6 +38,16 @@ def offers(run):
 
 def _due(run):
     return [run.get("loop", 0), run["round"]]
+
+
+def terms(key):
+    return TERMS.get(_strength(), {}).get(key)
+
+
+def offer_title(proposal):
+    coins, player_lp, enemy_lp = proposal["terms"]
+    penalty = f"team starts with {player_lp:,} fewer LP" if player_lp else f"enemy starts with {enemy_lp:,} extra LP"
+    return f"{PREVIEW} · +{coins} team coins · Next duel: {penalty}"
 
 
 def accept(team, key):

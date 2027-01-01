@@ -245,3 +245,28 @@ def test_cancel_manual_rest():
 
 
 test_cancel_manual_rest()
+
+def test_tag_bargain_consent():
+    from mods.m_powered_runs import bargains
+    room = new_tag()
+    host, guest = room.players
+    host[rest.STATE] = {"pending": True, "visit": [0, 2]}
+    starting = room.shared["gold"]
+    rest._queue(host, room.players)
+    room.apply(0, "relic-pick", bargains.BLOOD)
+    proposal = host[rest.STATE]["bargain"]
+    assert guest["relic_offer"]["title"] == host["relic_offer"]["title"]
+    assert room.shared["gold"] == starting and all(bargains.STATE not in run for run in room.players)
+    rejects(lambda: room.apply(0, "relic-pick", bargains.AGREE), "already closed")
+    room.apply(1, "relic-pick", bargains.DECLINE)
+    assert room.shared["gold"] == starting and host["relic_offer"]["title"] == rest.TITLE
+    room.apply(0, "relic-pick", bargains.BLOOD)
+    room = TagCampaign.restore(room.checkpoint())
+    room.apply(1, "relic-pick", bargains.AGREE)
+    assert room.shared["gold"] == starting + proposal["terms"][0]
+    assert all(run[bargains.STATE]["player_lp"] == proposal["terms"][1] for run in room.players)
+    rejects(lambda: room.apply(1, "relic-pick", bargains.AGREE), "already closed")
+    print("PASS shared bargain waits for consent, discloses terms, survives restore and pays once")
+
+
+test_tag_bargain_consent()

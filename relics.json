@@ -103,6 +103,18 @@
       "description": "Gain 120 coins and give the next opponent 2,500 extra starting LP. Standard gives 80 coins for 1,800 extra enemy LP."
     },
     {
+      "key": "powered_bargain_agree",
+      "art": "United We Stand",
+      "name": "Accept team bargain",
+      "description": "Approve the displayed reward and penalty. The shared wallet is paid once."
+    },
+    {
+      "key": "powered_bargain_decline",
+      "art": "Reload",
+      "name": "Decline team bargain",
+      "description": "Return to the rest choices without accepting a penalty or spending the stop."
+    },
+    {
       "key": "powered_rest_upgrade",
       "art": "Level Up!",
       "name": "Upgrade a monster",
