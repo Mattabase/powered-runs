@@ -81,6 +81,60 @@ export function wireRelay(MobileDuel, M, L) {
         state.pending.delete(to);
       }
     }
+    if (Number.isInteger(M.SWAP) && message.type === M.SWAP) {
+      const first = slot(message.card1), second = slot(message.card2);
+      // Swap the summon provenance along with same-side monsters. A monster
+      // that leaves our control must not credit the new occupant of its zone.
+      for (const map of [state.field, state.pending]) {
+        const a = map.get(first), b = map.get(second);
+        if (first !== null) map.delete(first);
+        if (second !== null) map.delete(second);
+        if (first !== null && second !== null) {
+          if (a) map.set(second, a);
+          if (b) map.set(first, b);
+        }
+      }
+    }
+    if (Number.isInteger(M.SHUFFLE_SET_CARD) && message.type === M.SHUFFLE_SET_CARD) {
+      // Set-card shuffles can hide a monster's identity. Drop ambiguous
+      // records rather than credit a handoff to the wrong card.
+      for (const card of message.cards || []) {
+        for (const location of [card.from, card.to]) {
+          const sequence = slot(location);
+          if (sequence !== null) {
+            state.field.delete(sequence);
+            state.pending.delete(sequence);
+          }
+        }
+      }
+    }
+    if (Number.isInteger(M.SWAP) && message.type === M.SWAP) {
+      const first = slot(message.card1), second = slot(message.card2);
+      // Swap the summon provenance along with same-side monsters. A monster
+      // that leaves our control must not credit the new occupant of its zone.
+      for (const map of [state.field, state.pending]) {
+        const a = map.get(first), b = map.get(second);
+        if (first !== null) map.delete(first);
+        if (second !== null) map.delete(second);
+        if (first !== null && second !== null) {
+          if (a) map.set(second, a);
+          if (b) map.set(first, b);
+        }
+      }
+    }
+    if (Number.isInteger(M.SHUFFLE_SET_CARD) && message.type === M.SHUFFLE_SET_CARD) {
+      // Set-card shuffles can hide a monster's identity. Drop ambiguous
+      // records rather than credit a handoff to the wrong card.
+      for (const card of message.cards || []) {
+        for (const location of [card.from, card.to]) {
+          const sequence = slot(location);
+          if (sequence !== null) {
+            state.field.delete(sequence);
+            state.pending.delete(sequence);
+          }
+        }
+      }
+    }
     if (starts.has(message.type) && message.controller === 0 && Number.isInteger(message.sequence)) {
       state.pending.set(message.sequence, {seat, card: Number(message.code)});
     }
@@ -115,7 +169,7 @@ function labelRivalRewards() {
     const dialog = document.querySelector("dialog[open]");
     const screen = dialog?.querySelector(".engine-rewards");
     if (!screen || !Array.from(screen.querySelectorAll(".reward-name"))
-      .some(name => name.textContent.startsWith("Rival prize ·"))) return;
+      .some(name => name.textContent.startsWith("Rival prize Â·"))) return;
     const title = dialog.querySelector("h2");
     if (title && /deck choice/i.test(title.textContent)) title.textContent = "Choose a rival card";
     for (const button of screen.querySelectorAll("[data-reward-view]")) {
@@ -159,11 +213,11 @@ function showCharacterMastery(api) {
     ].filter(Boolean).join(" ");
     const clears = Number(profile.victories) || 0;
     const account = relicPerks
-      ? " Account clears " + clears + " · " +
+      ? " Account clears " + clears + " Â· " +
         (clears >= accountWidth ? "+4 regular options" : "+4 regular options at " + accountWidth) +
-        " · " + (clears >= accountPick ? "+1 regular pick" : "+1 regular pick at " + accountPick) + "."
+        " Â· " + (clears >= accountPick ? "+1 regular pick" : "+1 regular pick at " + accountPick) + "."
       : "";
-    const text = "Character mastery · " + xp + " XP. " + detail + account;
+    const text = "Character mastery Â· " + xp + " XP. " + detail + account;
     let row = hero.parentElement.querySelector("[data-powered-mastery]");
     if (!row) {
       row = document.createElement("p");

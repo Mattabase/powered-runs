@@ -2,7 +2,7 @@
 from functools import wraps
 from random import Random
 
-from . import card_work, deck_fit, elite, piece_hunt, rest, rival, tag_workshop
+from . import card_work, deck_fit, elite, paths, piece_hunt, rest, rival, tag_workshop
 
 MARK = "powered_mystery_route"
 TEAM = "powered_mystery_team"
@@ -295,6 +295,7 @@ def install(game, choose_rewards=False, expanded_events=False, extra_events=Fals
         if name == "relic-pick" and value in CHOICES:
             if seat != 0 or room.phase != "shop":
                 raise ValueError("The host chooses the team's mystery reward.")
+            paths.require_idle_trade(room)
             _claim(game, room.players, value)
             room.shared.update(lp=room.players[0]["lp"], gold=room.players[0]["gold"])
             room.sync()
