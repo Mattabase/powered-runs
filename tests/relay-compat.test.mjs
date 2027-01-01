@@ -89,3 +89,21 @@ test('relay does not credit a replacement card or guess ownership on a fresh eng
     resumed.attack(1, 1);
     assert.equal(resumed.handoffs.length, 1);
 });
+
+test('replaying the duel journal on a fresh engine reconstructs field ownership and paid directions', () => {
+    wireRelay(FakeDuel, M, L);
+    const journal = [
+        duel => duel.summon(0, 1, 123),
+        duel => duel.summon(1, 2, 123),
+        duel => duel.onMessage({ type: M.MOVE, from: monster(2), to: monster(3) }),
+        duel => duel.attack(1, 1),
+    ];
+    const first = new FakeDuel();
+    const resumed = new FakeDuel();
+    for (const step of journal) step(first);
+    for (const step of journal) step(resumed);
+    assert.deepEqual(resumed.handoffs, first.handoffs);
+    resumed.attack(1, 1);
+    resumed.attack(0, 3);
+    assert.deepEqual(resumed.handoffs.map(event => [event.setup_seat, event.attack_seat]), [[0, 1], [1, 0]]);
+});
