@@ -30,6 +30,16 @@ def _starter_cards(run):
         yield from pack.get("rare", ())
 
 
+def reward_source_cards(source):
+    """Yield card IDs from ordinary rewards or deck/rival-choice records."""
+    for entry in source or ():
+        if type(entry) is int:
+            yield entry
+        elif isinstance(entry, dict):
+            for zone in ("main", "extra"):
+                yield from (card for card in (entry.get(zone) or ()) if type(card) is int)
+
+
 def _ranked_cards(run, source, start, game):
     import approved_relics
     import relic_affinity
@@ -64,7 +74,7 @@ def _ranked_cards(run, source, start, game):
 
     owned = Counter(game.limit_identity(card) for card in pool if card in game.BY_ID)
     candidates = []
-    for card_id in dict.fromkeys([*source, *_starter_cards(run)]):
+    for card_id in dict.fromkeys([*reward_source_cards(source), *_starter_cards(run)]):
         rating = fit(card_id)
         if not rating or game.BY_ID[card_id].get("data", {}).get("type", 0) & 0x4000:
             continue

@@ -2,9 +2,9 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "game": "0.2.74",
-  "description": "Work in progress. Discover the Timekeeper and Alchemist on mystery routes.",
+  "description": "Work in progress. Fixes the pre-boss rest stop opening after a Rival Rematch.",
   "options": [
     {
       "default": "30",

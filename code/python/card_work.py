@@ -95,7 +95,7 @@ def _legal(run, game):
     owned = Counter(game.limit_identity(card) for card in run["pool"] if card in game.BY_ID)
     reward = run.get("reward_slots") or {}
     source = reward.get("source") or run.get("last_reward_cards", ())
-    candidates = dict.fromkeys([*source, *deck_fit._starter_cards(run), *run["pool"]])
+    candidates = dict.fromkeys([*deck_fit.reward_source_cards(source), *deck_fit._starter_cards(run), *run["pool"]])
     legal = []
     for card_id in candidates:
         card = game.BY_ID.get(card_id)
