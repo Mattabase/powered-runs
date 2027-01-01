@@ -9,6 +9,7 @@ sys.path[:0] = [str(root), str(root / "game")]
 import game_path
 game_path.install()
 import campaign
+import choice_relics
 import mod_events
 import storage
 from mods.m_powered_runs import bank
@@ -147,3 +148,19 @@ for rank, index, count in ((2, 0, 2), (3, 2, 3)):
         assert first and second and first.isdisjoint(second), (first, second)
 
 print("Both Tag decks receive distinct Forge boss upgrades and legal fitting cards.")
+
+# A reopened Solo Rest choice may predate the release that is loading it.
+for separator in ("\u00b7", "\u00c2\u00b7"):
+    solo = campaign.new_run(0, Random(172), easy=True)
+    solo.update(stage="shop", round=2, lp=5000, relic_picks=1,
+                relic_offer={"title": f"Rest stop {separator} Choose one", "options": [rest.HEAL]})
+    solo[rest.STATE] = {"visit": [0, 2], "pending": True}
+    choice_relics.choose_relic(solo, rest.HEAL)
+    assert not solo[rest.STATE]["pending"] and solo["lp"] > 5000
+    try:
+        choice_relics.choose_relic(solo, rest.HEAL)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("The reopened Solo Rest choice was accepted twice")
+print("Reopened Solo rest offers recognize both saved titles and settle exactly once.")

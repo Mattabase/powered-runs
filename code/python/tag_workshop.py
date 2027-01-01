@@ -51,9 +51,8 @@ def _current(campaign):
 
 
 def _pay(campaign, service):
-    import approved_relics
-    import campaign as game
     import content
+    from . import rest
 
     shared = campaign.shared
     if "coins" in service:
@@ -65,18 +64,21 @@ def _pay(campaign, service):
             run.setdefault("last_reward_notes", {})["powered_workshop_coins"] = gained
     else:
         host = campaign.players[0]
-        cap = (4000 if host.get("challenge_level", 0) >= 4 else 8000)
-        cap += 2000 * approved_relics.copies(host, "ankh")
-        fixed = game.fixed_start_lp(host)
-        if fixed is not None and approved_relics.has(host, "chalice"):
-            cap = min(cap, fixed)
-        gained = 0
-        if approved_relics.can_heal(host, between=True):
-            gained = min(int(service["heal"] * approved_relics.heal_scale(host)), max(0, cap - shared["lp"]))
+        gained = rest._heal(host, service["heal"])
         shared["lp"] += gained
         for run in campaign.players:
             run.setdefault("last_reward_notes", {})["powered_workshop_heal"] = gained
     campaign.sync()
+
+
+def _normalize_locks(campaign):
+    # Native Tag relic-pick can copy a missing lock list into shared state
+    # as None. Expanded expects the lock list to be iterable on route refresh.
+    if campaign.shared.get("relic_locks") is None:
+        campaign.shared["relic_locks"] = list(next((run["relic_locks"] for run in campaign.players if run.get("relic_locks")), ()))
+    for run in campaign.players:
+        if run.get("relic_locks") is None:
+            run["relic_locks"] = list(campaign.shared["relic_locks"])
 
 
 def install():
@@ -91,6 +93,7 @@ def install():
 
     @wraps(original_routes)
     def routes(self, *args, **kwargs):
+        _normalize_locks(self)
         result = original_routes(self, *args, **kwargs)
         from . import scout
         scout.seed(self.players, self.shared)
@@ -140,9 +143,7 @@ def install():
         # Complete Collection 3.0.38 checks membership in this field during
         # the route refresh. Tag can copy a missing lock list as null.
         if self.phase == "duel":
-            for run in self.players:
-                if run.get("relic_locks") is None:
-                    run["relic_locks"] = []
+            _normalize_locks(self)
         result = original_finish(self, winner, lp, events, reason)
         if selected:
             _pay(self, selected)

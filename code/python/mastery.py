@@ -9,10 +9,6 @@ RUN_KEY = "powered_mastery"
 RECEIPT_LIMIT = 12
 PACE = {"generous": (2, 4, 8), "steady": (4, 8, 12)}
 ACCOUNT_PACE = {"generous": (1, 3), "steady": (2, 5)}
-REGULAR_STARTERS = (
-    "urn", "bargain", "chalice", "spring", "scarab", "sword", "normal", "bandage",
-    "ankh", "healing_echo", "quiet_library", "patient_guardian", "ring_of_defense",
-)
 REGULAR_TITLE = "Choose an extra starting relic"
 ITEM_TITLE = "Choose a Millennium Piece"
 PENDING_ITEM = "powered_pending_millennium"
@@ -91,16 +87,30 @@ def _available(run, choices):
 def _regular_pool(run):
     import choice_relics
 
-    extra = sorted(set(choice_relics.relic_pool(run)) - set(REGULAR_STARTERS) - set(ITEMS))
-    return _available(run, (*REGULAR_STARTERS, *extra))
+    # Keep native shop eligibility and deck weights, including other mods.
+    return sorted(set(choice_relics.relic_pool(run)) - set(ITEMS))
 
 
-def _offer(run, title, choices, width=None):
+def _offer(run, title, choices, width=None, rng=random, keep=()):
+    import archetype_relics
+
     options = _available(run, choices)
+    if title == REGULAR_TITLE:
+        legal = set(_regular_pool(run))
+        options = [key for key in options if key in legal]
+        # Keep visible choices when the teammate claims one, then fill gaps
+        # using the same seeded native sampler used for normal relic offers.
+        shown = [key for key in keep if key in options][:width]
+        remaining = [key for key in options if key not in shown]
+        count = min(width - len(shown), len(remaining))
+        if count > 0:
+            shown += archetype_relics.sample(remaining, count, run, rng)
+    else:
+        shown = options[:width]
     run["relic_offer"] = (
         {
             "title": title,
-            "options": options[:width],
+            "options": shown,
             "rerolls_left": 0,
             "powered_starter": True,
             "powered_pool": options,
@@ -115,7 +125,7 @@ def _millennium_offer(run):
         run["relic_picks"] = 1
 
 
-def _start(game, run):
+def _start(game, run, rng=random):
     import content
     import mod_events
     import storage
@@ -148,7 +158,7 @@ def _start(game, run):
     if starter == "choose_one" and catalog == "items":
         _millennium_offer(run)
     elif starter != "off" and (not offer or offer.get("title") == REGULAR_TITLE):
-        if (starter == "choose_one" or extra_picks) and _offer(run, REGULAR_TITLE, _regular_pool(run), width):
+        if (starter == "choose_one" or extra_picks) and _offer(run, REGULAR_TITLE, _regular_pool(run), width, rng):
             run["relic_picks"] = int(starter == "choose_one") + extra_picks
             if catalog != "off":
                 run[PENDING_ITEM] = True
@@ -183,36 +193,48 @@ def install(game):
     previous_merge = storage.merge_room_profile
     previous_choose = choice_relics.choose_relic
     previous_gained = choice_relics.relic_gained
+    previous_redraw = choice_relics.redraw_offer
 
     @wraps(previous_choose)
     def choose(run, key, rng=random):
         offer = run.get("relic_offer") or {}
         result = previous_choose(run, key, rng)
         if offer.get("powered_starter") and offer.get("title") == REGULAR_TITLE:
-            if run["relic_picks"] and _offer(run, REGULAR_TITLE, offer["powered_pool"], offer["powered_width"]):
+            if run["relic_picks"] and _offer(run, REGULAR_TITLE, offer["powered_pool"], offer["powered_width"], rng):
                 return result
             run["relic_picks"] = 0
             if run.pop(PENDING_ITEM, False):
                 _millennium_offer(run)
         return result
 
-    @wraps(previous_gained)
-    def gained(run, key, rng=random):
+    def refresh(run, rng):
         offer = run.get("relic_offer") or {}
         title = offer.get("title")
-        if offer.get("powered_starter") and key in offer.get("options", ()):
-            pool = (item for item in offer["powered_pool"] if item != key)
-            if not _offer(run, title, pool, offer["powered_width"]):
-                run["relic_picks"] = 0
-                if run.pop(PENDING_ITEM, False):
-                    _millennium_offer(run)
-            return
-        return previous_gained(run, key, rng)
+        if not offer.get("powered_starter"):
+            return False
+        pool = _regular_pool(run) if title == REGULAR_TITLE else ITEMS
+        if not _offer(run, title, pool, offer["powered_width"], rng, keep=offer["options"]):
+            run["relic_picks"] = 0
+            if run.pop(PENDING_ITEM, False):
+                _millennium_offer(run)
+        return True
+
+    @wraps(previous_gained)
+    def gained(run, key, rng=random):
+        if not refresh(run, rng):
+            return previous_gained(run, key, rng)
+
+    @wraps(previous_redraw)
+    def redraw(run, rng=random):
+        # After native Tag merges both starting inventories, discard any
+        # newly owned or ineligible relics without replacing valid choices.
+        if not refresh(run, rng):
+            return previous_redraw(run, rng)
 
     @wraps(previous_start)
     def start(run, rng=None):
         previous_start(run, rng)
-        _start(game, run)
+        _start(game, run, rng or random)
 
     @wraps(previous_duel)
     def duel(game, run, result, won, boss):
@@ -236,5 +258,6 @@ def install(game):
     mod_hooks.run_started = start
     choice_relics.choose_relic = choose
     choice_relics.relic_gained = gained
+    choice_relics.redraw_offer = redraw
     character_progression.duel = duel
     storage.merge_room_profile = merge

@@ -1,0 +1,195 @@
+import copy
+import random
+import sys
+
+sys.path[:0] = ["/game/game", "/game", "/"]
+import game_path
+game_path.install()
+
+import archetype_relics
+import campaign as game
+import choice_relics
+import content
+import deck_slots
+import mod_events
+import mod_hooks
+import reward_slots
+import storage
+from tag_campaign import TagCampaign
+from mods.m_powered_runs import card_work, mastery, mystery, paths, piece_hunt, rest, tag_workshop
+
+
+def rejects(call, text):
+    try:
+        call()
+    except ValueError as exc:
+        assert text in str(exc), str(exc)
+    else:
+        raise AssertionError("Expected refusal: " + text)
+
+
+def new_run():
+    run = game.new_run(0, random.Random(145))
+    game.auto_deck(run)
+    run["stage"] = "shop"
+    run["card_marks"] = {}
+    return run
+
+
+def new_tag():
+    p = storage.profile()
+    p["unlocked"] = list(content.PLAYABLE_IDS)
+    room = TagCampaign([0, 1], [copy.deepcopy(p), copy.deepcopy(p)], seed=145)
+    room.phase = "shop"
+    room.shared["round"] = 2
+    room.sync()
+    for run in room.players:
+        run.update(stage="shop", relic_offer=None, relic_picks=0)
+        for key in (mastery.PENDING_ITEM, paths.PENDING, mystery.PENDING, piece_hunt.PENDING, rest.STATE):
+            run.pop(key, None)
+    return room
+
+
+def test_transform():
+    r = new_run()
+    # Use a native card that can be transformed by this deck's real affinity.
+    r["selected"] = list(range(len(r["pool"])))
+    r["reward_slots"] = {}
+    cid = game.BY_NAME["3-Hump Lacooda"]["id"]
+    assert cid not in r["guaranteed"]
+    index = len(r["pool"])
+    r["pool"].append(cid)
+    change = card_work.plan(r, card_work.TRANSFORM, game)
+    assert change and change["index"] == index
+    for field, value in (
+        ("golden_cards", [cid]), ("golden_card", cid),
+        ("deck_slots", [[[index, cid]], None, None]),
+        ("card_marks", {str(cid): 1}), ("guaranteed", [cid]),
+        ("card_mods", {str(index): [100, 0]}),
+        ("reward_slots", {"pending": True, "indices": [index]}),
+    ):
+        protected = copy.deepcopy(r)
+        protected[field] = value
+        assert card_work.plan(protected, card_work.TRANSFORM, game) is None, field
+        rejects(lambda: card_work.apply(protected, card_work.TRANSFORM, change), "no longer an eligible spare")
+        assert protected["pool"][index] == cid
+    card_work.apply(r, card_work.TRANSFORM, change)
+    assert r["pool"][index] == change["to"]
+    print("PASS transformation protects active/saved/signature/golden/favourite/modified/pending reward cards")
+
+
+def test_salvage():
+    r = new_run()
+    r.update(mod_vars={"powered-runs:workshop_pass": 1}, gold=100)
+    cards = [card for card in game.BY_ID if card not in r["pool"]][:3]
+    index = len(r["pool"])
+    r["pool"].extend(cards)
+    r["deck_slots"] = [[[index + 1, cards[1]]], None, None]
+    r["golden_cards"] = [cards[0]]
+    r["duel"] = {"id": "workshop-test"}
+    r["reward_slots"] = {"pending": True, "indices": [index + 2], "source": [cards[2]], "duel": "workshop-test"}
+    r["last_reward_cards"] = [cards[2]]
+    r["last_reward_card"] = cards[2]
+
+    def sell(i):
+        return mod_events.reward(r, {"ref": "menu:powered-runs:workshop:1", "action": 0, "cards": [i]}, random.Random(1))
+
+    for i in (index, index + 1, index + 2):
+        before = copy.deepcopy(r)
+        rejects(lambda: sell(i), "cannot be salvaged")
+        assert r == before
+    r["golden_cards"] = []
+    assert sell(index)["traded"] == [cards[0]]
+    assert r["gold"] == 125
+    assert deck_slots.clean(r, r["deck_slots"]) == [[[index, cards[1]]], None, None]
+    assert r["reward_slots"]["indices"] == [index + 1]
+    assert reward_slots.reroll(r, 0, random.Random(1)) == cards[2]
+    print("PASS protected Workshop sales rejected; real salvage preserves saved deck and reward reroll")
+
+
+def test_rest_queue_and_trade():
+    room = new_tag()
+    host = room.players[0]
+    host[rest.STATE] = {"pending": True, "visit": [0, 2]}
+    key = next(k for k in mastery._regular_pool(host) if k == "urn")
+    host["relic_offer"] = {"options": [key], "rerolls_left": 1}
+    host["relic_picks"] = 1
+    room.shopping["locks"] = ["next", "next"]
+    room.apply(0, "relic-pick", key)
+    assert room.phase == "shop" and host["relic_offer"]["title"] == rest.TITLE
+    assert room.choice_waiting(0)
+
+    room.trade["status"] = "select"
+    for pick in (rest.HEAL, next(iter(paths.CHOICES)), mystery.SAFE):
+        before = copy.deepcopy(room.players)
+        rejects(lambda: room.apply(0, "relic-pick", pick), "Finish the card trade")
+        assert room.players == before
+    room.trade["status"] = "idle"
+    # Older/native rooms can carry null here after a relic pick.
+    room.shared["relic_locks"] = None
+    room.sync()
+    room.apply(0, "relic-pick", rest.HEAL)
+    assert room.shared["relic_locks"] == []
+    assert not host[rest.STATE]["pending"] and room.phase == "draft"
+    stale = copy.deepcopy(host)
+    stale[rest.STATE] = {"pending": True, "visit": [0, 1]}
+    stale["relic_offer"] = None
+    rest._queue(stale)
+    assert not stale[rest.STATE]["pending"] and stale["relic_offer"] is None
+    print("PASS pending rest prevents early leaving; all custom choices honour native trade lock")
+
+
+def test_healing():
+    room = new_tag()
+    if "relic_atlas_heart_reservoir" in content.ARTIFACTS:
+        room.shared.update(artifacts=["relic_atlas_heart_reservoir"], lp=8000)
+        room.sync()
+        assert archetype_relics.healing_limit(room.players[0]) == 12000
+        assert rest._heal(room.players[0], 2000) == 2000
+        tag_workshop._pay(room, {"heal": 1500})
+        assert room.shared["lp"] == 9500
+    else:
+        original = archetype_relics.healing_limit
+        try:
+            archetype_relics.healing_limit = lambda run: 12000
+            room.shared.update(artifacts=[], lp=8000)
+            room.sync()
+            assert rest._heal(room.players[0], 2000) == 2000
+            tag_workshop._pay(room, {"heal": 1500})
+            assert room.shared["lp"] == 9500
+        finally:
+            archetype_relics.healing_limit = original
+    print("PASS rest and Workshop use native extensible healing cap")
+
+
+def test_starters():
+    r = new_run()
+    pool = mastery._regular_pool(r)
+    assert len(pool) > 24
+    def draw(seed):
+        x = copy.deepcopy(r)
+        assert mastery._offer(x, mastery.REGULAR_TITLE, pool, 24, random.Random(seed))
+        shown = x["relic_offer"]["options"]
+        assert len(shown) == len(set(shown)) == 24
+        assert set(shown) <= set(pool) and not set(shown) & set(mastery.ITEMS)
+        return shown
+    a, b = draw(1), draw(2)
+    assert a == draw(1) and a != b
+    assert a != pool[:24]
+    mastery._offer(r, mastery.REGULAR_TITLE, pool, 24, random.Random(1))
+    r["relic_picks"] = 1
+    taken = r["relic_offer"]["options"][0]
+    r["artifacts"].append(taken)
+    choice_relics.relic_gained(r, taken, random.Random(3))
+    after = r["relic_offer"]["options"]
+    assert taken not in after and set(a[1:]) <= set(after) and len(after) == 24
+    print("PASS seeded weighted legal relic offers; teammate acquisition replaces only invalid choices")
+
+
+assert not mod_hooks.problems, mod_hooks.problems
+test_transform()
+test_salvage()
+test_rest_queue_and_trade()
+test_healing()
+test_starters()
+print("PASS all native regression groups")
