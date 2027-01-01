@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.20.1",
+  "version": "0.21.1",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -475,9 +475,9 @@
     },
     {
       "id": "millennium_starters",
-      "hint": "Powerful adds boss caches and route leads. Standard keeps boss caches. No caches turns off both sources.",
+      "hint": "Freeform Tablet by default. Choose a Fixed Tablet option for authored recipes. Powerful caches include optional Millennium leads.",
       "default": "mixed",
-      "label": "Millennium starters, combos and caches",
+      "label": "Millennium starters, combos, caches and Tablet",
       "type": "choice",
       "choices": [
         {
@@ -551,6 +551,14 @@
         {
           "value": "off_combos_off_caches_off",
           "label": "Regular relics only · Combos off · No caches"
+        },
+        {
+          "value": "mixed_fusion_fixed",
+          "label": "Separate piece pick · Powerful combos · Fixed Tablet"
+        },
+        {
+          "value": "mixed_combos_standard_fusion_fixed",
+          "label": "Separate piece pick · Standard combos · Fixed Tablet"
         }
       ]
     },

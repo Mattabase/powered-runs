@@ -272,7 +272,8 @@ def _start(game, run, rng=random):
     ) if thresholds and mastery_relics else (False, False)
     starter = config.get("starting_relics", "choose_one")
     offer = run.get("relic_offer") or {}
-    catalog = config.get("millennium_starters", "mixed").split("_combos_", 1)[0]
+    from . import millennium_settings
+    catalog = millennium_settings.parse(config.get("millennium_starters", "mixed")).starters
     extra_picks = int(both and mastery_relics) + int(account_pick)
     size = relic_setting.removeprefix("off_")
     width = (int(size) if size.isdecimal() else 8) + 4 * (int(wide and mastery_relics) + int(account_wide))

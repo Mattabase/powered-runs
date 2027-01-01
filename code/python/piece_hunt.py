@@ -2,7 +2,7 @@
 
 from functools import wraps
 
-from . import mastery, millennium_combos
+from . import mastery, millennium_combos, millennium_settings
 
 MOD_ID = "powered-runs"
 TITLE = "Choose a missing Millennium Piece"
@@ -13,12 +13,7 @@ CLAIMED = "powered_millennium_cache_claimed"
 
 
 def preference():
-    import mod_events
-
-    value = mod_events.options().get(MOD_ID, {}).get("millennium_starters", "mixed")
-    if value.endswith("_caches_off"):
-        return 0
-    return 1 if value.endswith("_combos_standard") else 2
+    return millennium_settings.current().caches
 
 
 def _missing(run):
@@ -67,7 +62,7 @@ def _mark(run):
     if (
         preference() != 2 or run.get("challenge_level", 0) < 0 or run.get("secret_challenge")
         or len(routes) < 3 or run_timeline.is_boss(run)
-        or not run_timeline.is_boss(run, round_index + 1) or not _missing(run)
+        or round_index + 1 >= run_timeline.length(run) or not _missing(run)
     ):
         return
     eligible = [opponent for opponent in reversed(routes[1:-1])

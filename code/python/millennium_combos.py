@@ -15,11 +15,9 @@ _installed = False
 
 
 def strength():
-    import mod_events
+    from . import millennium_settings
 
-    options = mod_events.options().get(MOD_ID, {})
-    _, _, mode = options.get("millennium_starters", "mixed").removesuffix("_caches_off").partition("_combos_")
-    return {"off": 0, "standard": 1}.get(mode, 2) if _installed else 0
+    return millennium_settings.current().combos if _installed else 0
 
 
 def active(run):

@@ -20,18 +20,19 @@ def install():
     import reward_slots
     import storage
     from tag_campaign import TagCampaign
-    from . import bank, mystery, paths, piece_hunt, rest
+    from . import bank, mystery, paths, piece_hunt, rest, tablet
 
     def advance(players):
         lead = players[0]
         rest_state = lead.get(rest.STATE) or {}
         if (lead.get("relic_offer") or rest_state.get("preview") or rest_state.get("bargain")
-                or lead.get(bank.TAG_PROPOSAL) or mystery_gamble_pending(lead) or native_choice_pending(players)):
+                or lead.get(tablet.PROPOSAL) or lead.get(bank.TAG_PROPOSAL) or mystery_gamble_pending(lead) or native_choice_pending(players)):
             return
         paths._queue(lead)
         rest._queue(lead, players)
         piece_hunt._queue(lead)
         mystery._queue(lead)
+        tablet.queue(players)
 
     original_accept = reward_slots.accept
     if getattr(original_accept, "_powered_pending_choices", False):

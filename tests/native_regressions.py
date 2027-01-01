@@ -580,3 +580,69 @@ def test_mastery_opening_choice():
 
 
 test_mastery_opening_choice()
+
+
+def test_tablet():
+    from mods.m_powered_runs import tablet, millennium_settings
+
+    assert millennium_settings.parse("items_combos_off_caches_off") == ("items", 0, 0, "freeform")
+    assert millennium_settings.parse("mixed_combos_standard_fusion_fixed") == ("mixed", 1, 1, "fixed")
+    opts = mod_events.options()["powered-runs"]
+    old = opts["millennium_starters"]
+    try:
+        opts["millennium_starters"] = "mixed"
+        run = new_run()
+        run["artifacts"] = list(mastery.ITEMS)
+        run["relic_offer"] = None
+        assert len(tablet.candidates(run)) == 21
+        rejects(lambda: tablet.preview({**run, "artifacts": [mastery.ITEMS[0]]}, tablet.PREFIX + "pair_01"),
+                "unavailable")
+        tablet.queue([run])
+        recipes = ["pair_01", "bind_2", "bind_3", "bind_4", "bind_5", "bind_6"]
+        for recipe in recipes:
+            choice_relics.choose_relic(run, tablet.PREFIX + recipe)
+            choice_relics.choose_relic(run, tablet.APPROVE_PREFIX + recipe)
+            choice_relics.choose_relic(run, tablet.APPROVE_PREFIX + recipe)
+        assert not tablet.candidates(run)
+        assert len(run[tablet.STATE]["steps"]) == 6 and run["artifacts"] == list(mastery.ITEMS)
+        assert tablet._setup(run, 5000, 8000, 5, 5) == (5900, 6900, 7, 5)
+        run.update(gold=100, lp=1000)
+        tablet._settle(run, True, True)
+        after = run["gold"], run["lp"]
+        assert after[0] == 128 and after[1] > 1000
+        tablet._settle(run, True, True)
+        assert (run["gold"], run["lp"]) == after
+
+        opts["millennium_starters"] = "mixed_fusion_fixed"
+        room = new_tag()
+        room.shared["artifacts"] = list(mastery.ITEMS)
+        room.sync()
+        for player in room.players:
+            player["relic_offer"] = None
+        tablet.queue(room.players)
+        assert tablet.PREFIX + "crown" not in tablet.candidates(room.players[0])
+        deferred = TagCampaign.restore(room.checkpoint())
+        deferred.apply(0, "relic-pick", tablet.PREFIX + "arsenal")
+        declined = TagCampaign.restore(deferred.checkpoint())
+        declined.apply(1, "relic-pick", tablet.CANCEL)
+        declined.apply(1, "relic-pick", tablet.APPROVE_PREFIX + "arsenal")
+        assert not declined.players[0][tablet.STATE]["steps"]
+        assert tablet.PROPOSAL not in declined.players[0] and not declined.players[1]["relic_offer"]
+        assert declined.players[0][tablet.VISIT] == tablet._visit(declined.players[0])
+        for recipe in ("oath", "fortune", "arsenal", "crown", "sanctuary", "eye"):
+            room.apply(0, "relic-pick", tablet.PREFIX + recipe)
+            room.apply(0, "relic-pick", tablet.APPROVE_PREFIX + recipe)
+            assert room.players[0][tablet.PROPOSAL]["recipe"] == tablet.PREFIX + recipe
+            room = TagCampaign.restore(room.checkpoint())
+            room.apply(1, "relic-pick", tablet.APPROVE_PREFIX + recipe)
+            room.apply(1, "relic-pick", tablet.APPROVE_PREFIX + recipe)
+        assert len(room.players[0][tablet.STATE]["steps"]) == 6
+        assert tablet.STATE not in room.players[1]
+        assert room.shared["artifacts"] == list(mastery.ITEMS)
+        assert not tablet.candidates(room.players[0])
+    finally:
+        opts["millennium_starters"] = old
+    print("PASS Tablet six freeform powers, fixed out-of-order recipes, exact consent across restore, replay, and capstone")
+
+
+test_tablet()

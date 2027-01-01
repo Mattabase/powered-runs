@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -41,6 +41,7 @@ def on_routes(run, rng):
         paths.label_routes(run, rewards)
         rest.label_routes(run, rewards)
         millennium_combos.label_routes(run, rewards)
+        tablet.label_routes(run, rewards)
         piece_hunt.preview_solo(run, rewards)
         elite.preview_solo(run, rewards)
         mystery.preview_solo(run, rewards, expanded=True, extra_events=True)
@@ -93,6 +94,7 @@ def on_cards_installed(game):
     card_work.enable()
     elite.install(game)
     mystery.install(game, choose_rewards=True, expanded_events=True, extra_events=True)
+    tablet.install()
     settlement.install()
     pending_choices.install()
     forge_rewards.install(game, choose_cards=True)
@@ -104,4 +106,4 @@ def on_cards_installed(game):
 
 
 def on_relic_allowed(run, key):
-    return key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES
+    return key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES

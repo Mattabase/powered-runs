@@ -79,3 +79,12 @@ Powered Runs is an unofficial fan mod.
 Run `node --test tests/relay-compat.test.mjs` and run `tests/test_bank_ledger.py` with Python 3.12. The optional `tests/engine_acceptance.py` takes the path to a disposable, already extracted Rogue Duelist campaign runtime with this mod enabled. It writes test saves inside that runtime. Use a dedicated fixture directory, separate from the desktop game and its saves. The repository ships only the mod and its fixtures.
 
 Run `tools/package.py --out Powered-Runs-0.18.0.zip` with Python 3.12 to build a reproducible ZIP. The packager keeps mod files at the archive root and excludes development scripts and tests.
+
+## Millennium Tablet in 0.21.0
+
+At a shop after the ordinary reward choices, bind owned Millennium Items to the Tablet. The altar previews the exact permanent power before you confirm. Pass to defer to a later shop. The items remain equipped, their original effects remain active, and their existing automatic pair combos still follow your combo setting.
+
+- Freeform is the default. Start with any two different owned Items, then bind one new Item at a time. The order matters. For example, opening with Puzzle + Rod pays 28 coins on wins. Starting with Necklace + Key pays 20. Adding Scales next grants 420 LP recovery on wins, while adding Eye at that step grants 600. Subsequent steps add an opening card, enemy starting LP reduction, boss-victory healing and the seven-Item capstone.
+- Fixed Tablet is available under Millennium settings with Powerful or Standard combos. Make Arsenal (Puzzle + Rod), Fortune (Necklace + Ring) and Guardian (Scales + Key) in any order. Merge Arsenal and Fortune into Royal Crown, join Crown and Guardian into Sanctuary, then bind Eye. Each recipe adds its own named power. The seven-Item capstone grants an extra lead opening card, up to 900 additional starting LP and up to 700 less enemy starting LP.
+- The first proposed recipe fixes the mode for that run. In online Tag, the host proposes and the guest confirms or defers the exact recipe. Both seats can see the team Tablet and its benefits. Currency and healing settle for the shared team, and extra opening cards go to the lead duelist.
+- Powerful caches mark an optional Millennium lead on ordinary drafts while pieces are missing and another duel remains. Standard keeps boss caches. Existing no-cache selections still disable both acquisition sources. Completing the Tablet depends on route choices and your starter setting.
