@@ -108,33 +108,6 @@ export function wireRelay(MobileDuel, M, L) {
         }
       }
     }
-    if (Number.isInteger(M.SWAP) && message.type === M.SWAP) {
-      const first = slot(message.card1), second = slot(message.card2);
-      // Swap the summon provenance along with same-side monsters. A monster
-      // that leaves our control must not credit the new occupant of its zone.
-      for (const map of [state.field, state.pending]) {
-        const a = map.get(first), b = map.get(second);
-        if (first !== null) map.delete(first);
-        if (second !== null) map.delete(second);
-        if (first !== null && second !== null) {
-          if (a) map.set(second, a);
-          if (b) map.set(first, b);
-        }
-      }
-    }
-    if (Number.isInteger(M.SHUFFLE_SET_CARD) && message.type === M.SHUFFLE_SET_CARD) {
-      // Set-card shuffles can hide a monster's identity. Drop ambiguous
-      // records rather than credit a handoff to the wrong card.
-      for (const card of message.cards || []) {
-        for (const location of [card.from, card.to]) {
-          const sequence = slot(location);
-          if (sequence !== null) {
-            state.field.delete(sequence);
-            state.pending.delete(sequence);
-          }
-        }
-      }
-    }
     if (starts.has(message.type) && message.controller === 0 && Number.isInteger(message.sequence)) {
       state.pending.set(message.sequence, {seat, card: Number(message.code)});
     }

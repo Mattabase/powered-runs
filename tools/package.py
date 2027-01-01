@@ -6,13 +6,13 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-ROOT_FILES = ("mod.json", "run.json", "shop.json", "menus.json", "relics.json", "achievements.json")
-CODE_SUFFIXES = {".js", ".json", ".lua", ".py"}
+ROOT_FILES = ("mod.json", "run.json", "shop.json", "menus.json", "relics.json", "achievements.json", "ART-SOURCES.md")
+CODE_SUFFIXES = {".js", ".json", ".lua", ".py", ".svg"}
 
 
 def package(destination):
     paths = [ROOT / file for file in ROOT_FILES]
-    for folder in ("code", "rules"):
+    for folder in ("code", "rules", "assets"):
         paths.extend(file for file in (ROOT / folder).rglob("*")
                      if file.is_file() and file.suffix in CODE_SUFFIXES)
     destination.parent.mkdir(parents=True, exist_ok=True)
