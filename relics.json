@@ -88,7 +88,7 @@
       "name": "Refit your deck",
       "description": "Add one legal card that fits your current deck to your card pool. In Tag, each deck with an eligible match gets one card.",
       "key": "powered_rest_refit",
-      "art": "Pot of Duality"
+      "art": "Card Shuffle"
     },
     {
       "name": "Blood Price",
@@ -130,7 +130,7 @@
       "name": "Take the safe reward",
       "description": "Take the full event reward. The Alchemist transforms an eligible spare card per deck. The Timekeeper adds opening cards for the next duel.",
       "key": "powered_mystery_safe",
-      "art": "Pot of Duality"
+      "art": "Precious Cards from Beyond"
     },
     {
       "name": "Gamble for double",
