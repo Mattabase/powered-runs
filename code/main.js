@@ -142,6 +142,7 @@ async function gameExports() {
 
 export default async function installRelayContracts(api) {
   showOptionPresets();
+  showServiceChoices();
   labelRivalRewards();
   showCharacterMastery(api);
   if (api.options?.relay_contract === "off") return;
@@ -263,11 +264,6 @@ function labelRivalRewards() {
   // card is revealed, without changing any of its button actions.
   const observer = new MutationObserver(() => {
     const dialog = document.querySelector("dialog[open]");
-    if (dialog?.querySelector("h2")?.textContent === "Choose a mastery opening deck") {
-      const prompt = dialog.querySelector(".relic-offer p");
-      const text = "Choose a starting deck style. You can still edit the deck before dueling.";
-      if (prompt && prompt.textContent !== text) prompt.textContent = text;
-    }
     const screen = dialog?.querySelector(".engine-rewards");
     if (!screen) {
       const cardRewards = dialog?.querySelector(".reward-screen");
@@ -289,6 +285,11 @@ function labelRivalRewards() {
       if (button.textContent === "View Deck") button.textContent = "View Card";
     }
     if (forge) {
+      for (const label of screen.querySelectorAll(".reward-name")) {
+        if (label.textContent !== "Forge choice · Pass") continue;
+        const view = label.closest("article")?.querySelector("[data-reward-view]");
+        if (view) view.hidden = true;
+      }
       if (!screen.querySelector("[data-powered-reward-hint]")) {
         const hint = document.createElement("p");
         hint.className = "muted";
@@ -351,5 +352,130 @@ function showCharacterMastery(api) {
     if (row.textContent !== text) row.textContent = text;
   };
   new MutationObserver(refresh).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  refresh();
+}
+
+const SERVICE_ACTIONS = Object.freeze({
+  powered_bargain_blood: "Choose bargain",
+  powered_bargain_rival: "Choose bargain",
+  powered_bank_tag_agree: "Approve deposit",
+  powered_bank_tag_decline: "Keep the coins",
+  powered_mystery_safe: "Take safe reward",
+  powered_mystery_risk: "Take the risk",
+  powered_mystery_alchemist_cash: "Offer materials",
+  powered_mystery_accept_risk: "Accept risk",
+  powered_mystery_veto_risk: "Take safe reward",
+  powered_mystery_accept_cash: "Approve sale",
+  powered_mystery_decline_cash: "Decline sale",
+  powered_rest_heal: "Heal",
+  powered_rest_refit: "Refit deck",
+  powered_rest_upgrade: "Review upgrade",
+  powered_rest_transform: "Review transform",
+  powered_card_work_confirm: "Confirm",
+  powered_card_work_cancel: "Cancel",
+  powered_card_work_next: "Next card",
+  powered_card_work_pass: "Pass",
+  powered_path_forge: "Choose Forge",
+  powered_path_merchant: "Choose Merchant",
+  powered_path_rival: "Choose Rival Hunter",
+  powered_quick_standard: "Use Standard",
+  powered_quick_signature: "Use Signature",
+  powered_quick_toolbox: "Use Toolbox",
+  powered_tablet_arsenal: "Review fusion",
+  powered_tablet_fortune: "Review fusion",
+  powered_tablet_oath: "Review fusion",
+  powered_tablet_crown: "Review fusion",
+  powered_tablet_sanctuary: "Review fusion",
+  powered_tablet_eye: "Review fusion",
+  powered_tablet_pass: "Leave altar",
+  powered_tablet_cancel: "Defer fusion",
+  powered_bargain_agree: "Accept bargain",
+  powered_bargain_decline: "Decline bargain",
+});
+
+function serviceAction(id) {
+  if (Object.hasOwn(SERVICE_ACTIONS, id)) return SERVICE_ACTIONS[id];
+  if (/^powered_tablet_confirm_(?:pair_[0-5][1-6]|bind_[0-6]|arsenal|fortune|oath|crown|sanctuary|eye)$/.test(id)) {
+    return "Confirm fusion";
+  }
+  if (/^powered_tablet_(?:pair_[0-5][1-6]|bind_[0-6])$/.test(id)) return "Review fusion";
+  return "";
+}
+
+export function bargainSummary(title) {
+  const terms = /^Tag curse bargain · \+([\d,]+) team coins · Next duel: (enemy starts with [\d,]+ extra LP|team starts with [\d,]+ fewer LP)(?: · (Host review|Teammate review))?$/.exec(title);
+  if (!terms) return null;
+  return {
+    reward: `+${terms[1]} shared coins`,
+    penalty: terms[2].replace(/^./, letter => letter.toUpperCase()) + " next duel",
+    status: terms[3] === "Host review" ? "Host review. Accept to send these terms to your teammate."
+      : terms[3] === "Teammate review" ? "Host approved. Accept to activate the bargain, or decline to cancel it."
+      : "Review the terms for your team.",
+  };
+}
+
+function showBargainSummary(offer, heading, summary) {
+  heading.textContent = "Tag curse bargain";
+  const terms = document.createElement("dl");
+  terms.style.cssText = "display:grid;grid-template-columns:auto 1fr;gap:.35rem .85rem;margin:.4rem 0 1rem";
+  for (const [label, value] of [["Reward", summary.reward], ["Trade-off", summary.penalty]]) {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    term.style.fontWeight = "700";
+    const description = document.createElement("dd");
+    description.style.margin = "0";
+    description.textContent = value;
+    terms.append(term, description);
+  }
+  const status = document.createElement("p");
+  status.textContent = summary.status;
+  const approval = document.createElement("p");
+  approval.textContent = "Both teammates must approve. No coins or penalty until both agree.";
+  offer.prepend(terms, status, approval);
+}
+
+export function adaptServiceChoices(dialog) {
+  const offer = dialog.querySelector(".relic-offer");
+  if (!offer || offer.dataset.poweredServiceChoices) return;
+  const prompt = offer.querySelector(":scope > p");
+  const options = offer.querySelector(":scope > .relic-offer-options");
+  const buttons = [...(options?.querySelectorAll('button[data-do="relic-pick"][data-relic]') || [])];
+  if (!prompt || !/^Choose \d+ relics? to keep for this run\.$/.test(prompt.textContent.trim()) || !buttons.length) return;
+  const labels = buttons.map(button => serviceAction(button.dataset.relic));
+  if (labels.some(label => !label) || buttons.some(button => button.parentElement.tagName !== "ARTICLE")) return;
+
+  const heading = dialog.querySelector("h2");
+  const isBargain = buttons.length === 2 && labels.includes("Accept bargain") && labels.includes("Decline bargain");
+  const summary = isBargain && bargainSummary(heading?.textContent.trim());
+  if (isBargain && !summary) return;
+
+  offer.dataset.poweredServiceChoices = "true";
+  if (buttons.every(button => ["powered_quick_standard", "powered_quick_signature", "powered_quick_toolbox"].includes(button.dataset.relic))) {
+    prompt.textContent = "Choose a starting deck style. You can still edit the deck before dueling.";
+  } else {
+    prompt.remove();
+  }
+  for (const [index, button] of buttons.entries()) {
+    const article = button.parentElement;
+    for (const price of article.querySelectorAll(":scope > small")) {
+      if (/^Shop price\s+\d/.test(price.textContent.trim())) price.remove();
+    }
+    button.textContent = labels[index];
+    if (summary) {
+      for (const child of article.children) {
+        if (child !== button) child.hidden = true;
+      }
+      article.style.minHeight = "0";
+    }
+  }
+  const reroll = offer.querySelector(':scope > footer button[data-do="relic-pick-reroll"]:disabled');
+  if (reroll?.parentElement.children.length === 1) reroll.parentElement.remove();
+  if (summary) showBargainSummary(offer, heading, summary);
+}
+
+function showServiceChoices() {
+  if (!document.documentElement) return;
+  const refresh = () => document.querySelectorAll("dialog[open]").forEach(adaptServiceChoices);
+  new MutationObserver(refresh).observe(document.documentElement, { childList: true, subtree: true });
   refresh();
 }

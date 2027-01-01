@@ -159,7 +159,8 @@ def _propose_bargain(team, key):
     proposal = {"key": key, "terms": list(terms)}
     host[STATE]["bargain"] = proposal
     host["relic_offer"] = {
-        "title": bargains.offer_title(proposal), "options": list(bargains.RESPONSES), "rerolls_left": 0,
+        "title": bargains.offer_title(proposal) + " · Host review",
+        "options": list(bargains.RESPONSES), "rerolls_left": 0,
     }
     host["relic_picks"] = 1
 
@@ -175,7 +176,8 @@ def _reply_bargain(run, team, seat, key):
         _clear(run)
         guest = team[1]
         guest["relic_offer"] = {
-            "title": bargains.offer_title(proposal), "options": list(bargains.RESPONSES), "rerolls_left": 0,
+            "title": bargains.offer_title(proposal) + " · Teammate review",
+            "options": list(bargains.RESPONSES), "rerolls_left": 0,
         }
         guest["relic_picks"] = 1
         return
