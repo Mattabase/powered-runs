@@ -61,6 +61,7 @@ def _pay(campaign, service):
         shared["gold"] += gained
         for run in campaign.players:
             run["last_gold"] = run.get("last_gold", 0) + gained
+            run.setdefault("last_rewards", {})["Workshop"] = gained
             run.setdefault("last_reward_notes", {})["powered_workshop_coins"] = gained
     else:
         host = campaign.players[0]

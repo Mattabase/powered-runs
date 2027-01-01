@@ -2,7 +2,7 @@
 
 from functools import wraps
 
-from . import bargains, card_work, deck_fit, paths
+from . import bargains, card_work, deck_fit, paths, pending_choices
 
 TITLE = "Rest stop · Choose one"
 HEAL = "powered_rest_heal"
@@ -46,6 +46,8 @@ def _queue(run, team=None):
     if not (run.get(STATE) or {}).get("pending") or run.get("relic_offer"):
         return
     players = team or [run]
+    if pending_choices.native_choice_pending(players):
+        return
     options = [HEAL]
     if any(deck_fit.refit_card(player, campaign) is not None for player in players):
         options.append(REFIT)
@@ -76,7 +78,7 @@ def _settle(run, key, team):
     import campaign
 
     offer = run.get("relic_offer") or {}
-    if not paths.strength() or not (run.get(STATE) or {}).get("pending") or not _is_rest(offer) or key not in offer.get("options", ()):
+    if not (run.get(STATE) or {}).get("pending") or not _is_rest(offer) or key not in offer.get("options", ()):
         raise ValueError("This rest stop choice has already closed.")
     if key == card_work.CANCEL:
         run[STATE].pop("preview", None)
