@@ -44,6 +44,14 @@ When the host proposes a mystery gamble, the guest can take the same gamble or c
 
 Once a duelist unlocks Quick Start, select **Build around signature cards** under **Mastery Quick Start** to prefer up to two fitting cards the duelist already owns in the run. The mode keeps the deck legal and preserves the opening pack presentation.
 
+## Presets and shared choices in 0.18.7
+
+Open **Mods → Powered Runs → Options** and preview **Powered**, **Balanced**, or **Custom**. Use the game's **Save** button to apply the fields. The first preset preview remembers the current form as Custom if no Custom setup exists. Use **Remember as Custom** to replace that stored setup. Tag players need matching applied options.
+
+An enabled Tag Bank offers its deposit when both players are ready to leave the shop. The prompt gives the total shared cost and the deposit going to your own Bank. Either teammate can decline. At the Alchemist, selling the materials pays coins and keeps both collections intact. In Tag, the guest can approve the sale or take the lower base payment.
+
+A full host reload resumes the last durable duel checkpoint. Rogue Duelist 0.2.74 writes the duel journal when the turn or phase changes, so actions in the current phase can need to be repeated after a reload. Relay credit is rebuilt from the journal the game replays.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.

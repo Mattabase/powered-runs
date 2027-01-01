@@ -396,3 +396,30 @@ def test_tag_bank_consent():
 
 
 test_tag_bank_consent()
+
+def test_alchemist_cash():
+    for team, veto in ((False, False), (True, False), (True, True)):
+        room = new_tag() if team else None
+        players = room.players if team else [new_run()]
+        start_gold = players[0]["gold"]
+        originals = [run["pool"][:] for run in players]
+        for seat, player in enumerate(players):
+            player.update(last_gold=0, last_rewards={}, last_reward_notes={}, relic_offer=None)
+            player[mystery.PENDING] = {
+                "event": mystery.ALCHEMIST, "source": [], "duel_id": "cash",
+                "high": True, "power": 2, "pay": seat == 0,
+            }
+        mystery._queue(players[0])
+        if team:
+            room.apply(0, "relic-pick", mystery.CASH)
+            assert room.shared["gold"] == start_gold
+            room.apply(1, "relic-pick", mystery.DECLINE_CASH if veto else mystery.ACCEPT_CASH)
+        else:
+            choice_relics.choose_relic(players[0], mystery.CASH)
+        assert players[0]["gold"] == start_gold + (32 if veto else 72)
+        assert originals == [run["pool"] for run in players]
+        assert all(mystery.PENDING not in player for player in players)
+    print("PASS Alchemist cash trades away transforms for one wallet award in Solo and Tag")
+
+
+test_alchemist_cash()

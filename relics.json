@@ -160,7 +160,7 @@
       "key": "powered_mystery_veto_risk",
       "art": "Precious Cards from Beyond",
       "name": "Take the safe reward",
-      "description": "Decline the gamble. Both players receive the ordinary event reward once."
+      "description": "Both players receive the ordinary event reward once."
     },
     {
       "key": "powered_bank_tag_agree",
@@ -173,6 +173,24 @@
       "art": "Reload",
       "name": "Keep the team coins",
       "description": "Continue the run without making a Tag Bank deposit."
+    },
+    {
+      "key": "powered_mystery_alchemist_cash",
+      "art": "Precious Cards from Beyond",
+      "name": "Sell the alchemy materials",
+      "description": "Take 36 coins on Standard or 72 on Powerful, up to the wallet cap. Keep every card. Tag requires both players to agree."
+    },
+    {
+      "key": "powered_mystery_accept_cash",
+      "art": "Precious Cards from Beyond",
+      "name": "Agree to sell the materials",
+      "description": "Receive the displayed team payment once and keep all cards unchanged."
+    },
+    {
+      "key": "powered_mystery_decline_cash",
+      "art": "Reload",
+      "name": "Take the base payment",
+      "description": "Decline the materials sale. The team takes the ordinary coin amount and keeps all cards unchanged."
     },
     {
       "key": "powered_mystery_safe",

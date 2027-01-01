@@ -10,10 +10,13 @@ ACTIVE = "powered_mystery_duel"
 PENDING = "powered_mystery_reward"
 SAFE = "powered_mystery_safe"
 RISK = "powered_mystery_risk"
-CHOICES = (SAFE, RISK)
+CASH = "powered_mystery_alchemist_cash"
+CHOICES = (SAFE, RISK, CASH)
 ACCEPT_RISK = "powered_mystery_accept_risk"
 VETO_RISK = "powered_mystery_veto_risk"
-RISK_RESPONSES = (ACCEPT_RISK, VETO_RISK)
+ACCEPT_CASH = "powered_mystery_accept_cash"
+DECLINE_CASH = "powered_mystery_decline_cash"
+RISK_RESPONSES = (ACCEPT_RISK, VETO_RISK, ACCEPT_CASH, DECLINE_CASH)
 RISK_TITLE = "Team gamble · "
 TITLE = "Mystery reward · "
 LABEL = " · Mystery event after win (coins, healing or bonus cards)"
@@ -24,6 +27,7 @@ MORE_EVENTS = (SMITH, ARCHIVE)
 TIMEKEEPER = "Timekeeper's Gift"
 ALCHEMIST = "Alchemist's Lab"
 NEXT_HAND = "powered_mystery_next_hand"
+ALCHEMY_MATERIALS = 20
 EVENT_COINS = {"Hidden Treasury": 35, SMITH: 10, ARCHIVE: 19, TIMEKEEPER: 12, ALCHEMIST: 16}
 
 
@@ -94,7 +98,7 @@ def preview_solo(run, rewards, expanded=False, extra_events=False):
         _label(run, rewards, persist=True, expanded=expanded, extra_events=extra_events)
 
 
-def _award(game, run, active, source, numerator=1, denominator=1, immediate=True):
+def _award(game, run, active, source, numerator=1, denominator=1, immediate=True, extra_coins=0):
     import content
 
     event = active["event"]
@@ -107,7 +111,7 @@ def _award(game, run, active, source, numerator=1, denominator=1, immediate=True
             run["lp"] += healed
             notes["lp"] = healed
             coins = 10 if healed else 20
-        gained = min(coins * power * numerator // denominator,
+        gained = min(coins * power * numerator // denominator + extra_coins,
                      max(0, content.MAX_COINS - run["gold"]))
         run["gold"] += gained
         run["last_gold"] += gained
@@ -143,8 +147,11 @@ def _award(game, run, active, source, numerator=1, denominator=1, immediate=True
 def _queue(run):
     pending = run.get(PENDING)
     if pending and not pending.get("awaiting_teammate") and not run.get("relic_offer"):
+        options = [SAFE, RISK]
+        if pending["event"] == ALCHEMIST:
+            options.append(CASH)
         run["relic_offer"] = {
-            "title": TITLE + pending["event"], "options": list(CHOICES), "rerolls_left": 0,
+            "title": TITLE + pending["event"], "options": options, "rerolls_left": 0,
         }
         run["relic_picks"] = 1
 
@@ -164,21 +171,28 @@ def _alchemy(game, player, count, power):
     return changes
 
 
-def _current_offer(run):
+def _current_offer(run, key=None):
     pending = run.get(PENDING)
-    return pending and (run.get("relic_offer") or {}).get("title") == TITLE + pending["event"]
+    offer = run.get("relic_offer") or {}
+    return (pending and offer.get("title") == TITLE + pending["event"]
+            and (key is None or key in offer.get("options", ())))
 
 
-def _propose_risk(host, guest):
-    if not _current_offer(host) or guest.get("relic_offer"):
+def _propose_risk(host, guest, key):
+    import content
+
+    if not _current_offer(host, key) or guest.get("relic_offer"):
         raise ValueError("Resolve the queued rewards before proposing a mystery gamble.")
     pending = host[PENDING]
-    pending["awaiting_teammate"] = True
+    pending["awaiting_teammate"] = key
+    coins = min((EVENT_COINS[ALCHEMIST] + ALCHEMY_MATERIALS) * pending["power"],
+                max(0, content.MAX_COINS - host["gold"]))
     host["relic_offer"] = None
     host["relic_picks"] = 0
     guest["relic_offer"] = {
-        "title": RISK_TITLE + pending["event"],
-        "options": list(RISK_RESPONSES),
+        "title": (RISK_TITLE + pending["event"] if key == RISK
+                  else f"Alchemist trade · +{coins} team coins · No transforms"),
+        "options": [ACCEPT_RISK, VETO_RISK] if key == RISK else [ACCEPT_CASH, DECLINE_CASH],
         "rerolls_left": 0,
     }
     guest["relic_picks"] = 1
@@ -187,9 +201,9 @@ def _propose_risk(host, guest):
 def _claim(game, players, key):
     lead = players[0]
     pending = lead.get(PENDING)
-    if not _current_offer(lead) and not (pending or {}).get("awaiting_teammate"):
+    if not _current_offer(lead, key) and not (pending or {}).get("awaiting_teammate"):
         raise ValueError("This mystery reward has already closed.")
-    ratio = (1, 1) if key == SAFE else (2, 1) if pending["high"] else (1, 2)
+    ratio = (1, 1) if key in (SAFE, CASH, DECLINE_CASH) else (2, 1) if pending["high"] else (1, 2)
     upgrades = (
         card_work.team_plans(players, card_work.UPGRADE, game)
         if pending["event"] == SMITH else [None] * len(players)
@@ -199,7 +213,8 @@ def _claim(game, players, key):
     for player, upgrade in zip(players, upgrades):
         award = player.pop(PENDING, None)
         if award:
-            notes = _award(game, player, award, award["source"], *ratio, immediate=False)
+            extra_coins = ALCHEMY_MATERIALS * award["power"] if key == CASH else 0
+            notes = _award(game, player, award, award["source"], *ratio, immediate=False, extra_coins=extra_coins)
             notes["choice"] = key
             notes["multiplier"] = ratio[0] / ratio[1]
             if upgrade:
@@ -213,7 +228,7 @@ def _claim(game, players, key):
                 if amount:
                     player[NEXT_HAND] = {"visit": elite._visit(player), "cards": amount}
                 notes["opening_cards"] = amount
-            if award["event"] == ALCHEMIST:
+            if award["event"] == ALCHEMIST and key not in (CASH, DECLINE_CASH):
                 notes["transforms"] = _alchemy(game, player, ratio[0] // ratio[1], award["power"])
     for player in players[1:]:
         lead_notes = lead["last_reward_notes"]["powered_mystery"]
@@ -320,8 +335,8 @@ def install(game, choose_rewards=False, expanded_events=False, extra_events=Fals
                 raise ValueError("The host chooses the team's mystery reward.")
             paths.require_idle_trade(room)
             host, guest = room.players
-            if value == RISK:
-                _propose_risk(host, guest)
+            if value in (RISK, CASH):
+                _propose_risk(host, guest, value)
                 room.try_leave()
                 return
             if value in RISK_RESPONSES:
@@ -329,7 +344,9 @@ def install(game, choose_rewards=False, expanded_events=False, extra_events=Fals
                 if (not pending.get("awaiting_teammate")
                         or value not in (guest.get("relic_offer") or {}).get("options", ())):
                     raise ValueError("This mystery gamble has already closed.")
-                _claim(game, room.players, RISK if value == ACCEPT_RISK else SAFE)
+                choice = {ACCEPT_RISK: RISK, ACCEPT_CASH: CASH, VETO_RISK: SAFE,
+                          DECLINE_CASH: DECLINE_CASH}[value]
+                _claim(game, room.players, choice)
                 guest["relic_offer"] = None
                 guest["relic_picks"] = 0
             else:
