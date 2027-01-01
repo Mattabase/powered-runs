@@ -42,9 +42,6 @@ def install(game, choose_cards=False):
             ranked = sorted(candidates, key=lambda item: (-item[0], owned[item[2]]))
             eligible, _ = rival._choices(game, run, (item[1] for item in ranked), None)
             if eligible and choose_cards:
-                for entry in eligible:
-                    card = entry[rival.PRIZE]
-                    entry["name"] = "Forge choice · " + game.BY_ID[card]["name"] + " · " + deck_fit.fit_reason(run, card, game)
                 run[PENDING] = eligible
             elif eligible:
                 card = eligible[0][rival.PRIZE]
@@ -65,8 +62,13 @@ def install(game, choose_cards=False):
             run["powered_last_forge_reward"] = notes
 
     def open_pick(run):
-        eligible = run.pop(PENDING, None)
-        if eligible:
+        queued = run.pop(PENDING, None)
+        if queued:
+            # An ordinary paid reroll can fill a copy limit before this picker opens.
+            eligible, _ = rival._choices(game, run, (entry[rival.PRIZE] for entry in queued), None)
+            for entry in eligible[:3]:
+                card = entry[rival.PRIZE]
+                entry["name"] = "Forge choice · " + game.BY_ID[card]["name"] + " · " + deck_fit.fit_reason(run, card, game)
             option = {"id": SKIP, "name": "Forge choice · Pass", "sprite": "card-back.jpg",
                       "main": [], "extra": []}
             choices = [*eligible[:3], option]

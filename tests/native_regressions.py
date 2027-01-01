@@ -512,3 +512,31 @@ def test_paid_deck_fit_reroll():
 
 
 test_paid_deck_fit_reroll()
+
+def test_forge_rechecks_after_paid_reroll():
+    import approved_relics
+    from mods.m_powered_runs import forge_rewards, rival
+    mage, support, alternative, ordinary = [game.BY_NAME[name]["id"] for name in (
+        "Dark Magician", "Dark Magic Attack", "Thousand Knives", "Fissure"
+    )]
+    run = new_run()
+    run.update(pool=[mage, ordinary], selected=[0], pack_ids=[], stage="shop", gold=40,
+               duel={"id":"forge-refresh"}, last_reward_cards=[ordinary], last_reward_card=ordinary)
+    run["reward_slots"] = {"duel":"forge-refresh", "indices":[1], "source":[support], "pending":True}
+    original_limit = approved_relics.card_limit
+    try:
+        approved_relics.card_limit = lambda run, card: 1 if card == support else original_limit(run, card)
+        run[forge_rewards.PENDING], _ = rival._choices(game, run, [support, alternative], None)
+        assert reward_slots.reroll(run, 0, random.Random(5)) == support
+        reward_slots.accept(run)
+        shown = run["reward_slots"]["choices"]
+        assert [choice[rival.PRIZE] for choice in shown[:-1]] == [alternative]
+        assert shown[-1]["id"] == forge_rewards.SKIP
+        reward_slots.accept(run, 0)
+        assert run["pool"] == [mage, support, alternative] and run["gold"] == 25
+    finally:
+        approved_relics.card_limit = original_limit
+    print("PASS Forge picker revalidates copy limits changed by a paid reroll")
+
+
+test_forge_rechecks_after_paid_reroll()

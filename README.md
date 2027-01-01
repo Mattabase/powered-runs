@@ -54,6 +54,14 @@ The **Toolbox** Quick Start is an optional mastery deck. It can replace up to tw
 
 A full host reload resumes the last durable duel checkpoint. Rogue Duelist 0.2.74 writes the duel journal when the turn or phase changes, so actions in the current phase can need to be repeated after a reload. Relay credit is rebuilt from the journal the game replays.
 
+## Victory rewards in 0.19.0
+
+A paid reroll on a regular victory card uses the native price and payment rules. When deck fit, Forge, or Millennium bonuses provide a fitting reward budget, the reroll prefers a different legal support card from the defeated deck or your starter packs. Without a fitting alternative, it uses the native defeated-deck draw.
+
+At Forge rank two, take your ordinary victory rewards first. The free Forge picker then shows up to three fitting cards with their reasons and a Pass option. It checks copy limits after any paid rerolls. In Tag, each player makes a separate Forge choice.
+
+Both Tag players need the same enabled mod versions and options. A partner without Powered Runs sees Rogue Duelist's mod-mismatch prompt before the run starts. To play without the mod, both players can disable it and restart with the same enabled list.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.

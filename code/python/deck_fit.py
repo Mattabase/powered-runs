@@ -174,8 +174,11 @@ def _reroll_candidates(run, slot, game):
     offer = run.get("reward_slots") or {}
     indices = offer.get("indices") or ()
     if (offer.get("kind") == "deck" or not offer.get("pending") or not offer.get("source")
-            or not _slot_budget(run) or random_cards.has_pool(run)
-            or type(slot) is not int or not 0 <= slot < len(indices)):
+            or run.get("stage") not in ("shop", "complete")
+            or offer.get("duel") != (run.get("duel") or {}).get("id")
+            or type(slot) is not int or not 0 <= slot < len(indices)
+            or any(type(index) is not int for index in indices)
+            or not _slot_budget(run) or random_cards.has_pool(run)):
         return ()
     pool = run["pool"]
     index = indices[slot]
