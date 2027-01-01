@@ -20,6 +20,7 @@ def _mark(run, rewards, workshop=(), count=1):
 
     run.pop(MARK, None)
     mode = mod_events.options().get("powered-runs", {}).get("rival_rematches", "on")
+    varied = mode.endswith("_elites_varied")
     routes = run.get("routes") or ()
     if (
         mode.endswith("_elites_off") or len(routes) < 2 or run_timeline.is_boss(run)
@@ -40,6 +41,16 @@ def _mark(run, rewards, workshop=(), count=1):
     if choices:
         lp, coins = (1000, 30) if mode.endswith("_elites_standard") else (2000, 50)
         run[MARK] = dict(visit=_visit(run), opponent=choices[0], opponents=choices, lp=lp, coins=coins)
+        if varied:
+            run[MARK]["terms"] = {
+                str(opponent): dict(lp=1000, enemy_hand=1, player_hand=0) if (i + run["round"]) % 2 == 0
+                else dict(lp=1000, enemy_hand=0, player_hand=-1)
+                for i, opponent in enumerate(choices)
+            }
+
+
+def _terms(mark, opponent):
+    return (mark.get("terms") or {}).get(str(opponent), {})
 
 
 def _label(run, rewards, persist=False):
@@ -49,7 +60,13 @@ def _label(run, rewards, persist=False):
     for opponent in mark.get("opponents", [mark["opponent"]]):
         reward = rewards.get(str(opponent))
         if reward and reward.get("label"):
-            label = f" · Elite: +{mark['lp']:,} enemy LP · +{mark['coins']} coins and a bonus card on victory"
+            terms = _terms(mark, opponent)
+            lp = terms.get("lp", mark["lp"])
+            risk = (" and +1 enemy opening card" if terms.get("enemy_hand") else
+                    " and −1 team opening card" if terms.get("player_hand") else "")
+            label = f" · Elite: +{lp:,} enemy LP{risk} · +{mark['coins']} coins and a bonus card on victory"
+            if terms and run.get("history_mode") == "tag":
+                label += " (host elite sets the risk if both pick elite)"
             if persist:
                 reward["powered_elite_label"] = label
             if label not in reward["label"]:
@@ -65,7 +82,7 @@ def preview_solo(run, rewards):
 def _selected(run):
     mark = run.get(MARK) or {}
     if mark.get("visit") == _visit(run) and run.get("opponent") in mark.get("opponents", [mark.get("opponent")]):
-        return dict(mark, opponent=run["opponent"])
+        return dict(mark, **_terms(mark, run["opponent"]), opponent=run["opponent"])
     return None
 
 
@@ -100,6 +117,8 @@ def install(game):
         if active:
             run[ACTIVE] = dict(active)
             enemy_lp = min(1000000, enemy_lp + active["lp"])
+            hand0 = max(0, hand0 + active.get("player_hand", 0))
+            hand1 = min(mod_hooks.MAX_OPENING_HAND, hand1 + active.get("enemy_hand", 0))
         else:
             run.pop(ACTIVE, None)
         return lp, enemy_lp, hand0, hand1

@@ -92,6 +92,8 @@ def install():
     @wraps(original_routes)
     def routes(self, *args, **kwargs):
         result = original_routes(self, *args, **kwargs)
+        from . import scout
+        scout.seed(self.players, self.shared)
         rival.routes(self.players, self.rng, self.shared)
         _mark(self)
         if relay.KEY not in self.shared:
@@ -160,7 +162,3 @@ def install():
     TagCampaign.routes = routes
     TagCampaign.view = view
     TagCampaign.finish = finish
-
-
-
-

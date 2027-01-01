@@ -66,7 +66,9 @@ def routes(players, rng, shared=None):
     eligible = [opponent for opponent in _candidates(lead, players) if opponent not in route_ids]
     replaceable = [
         opponent for opponent in reversed(route_ids)
-        if opponent not in (lead.get("fallen_routes") or ()) and opponent != lead.get("opponent")
+        if opponent not in (lead.get("fallen_routes") or ())
+        and opponent not in (lead.get("powered_scouted_opponents") or ())
+        and opponent != lead.get("opponent")
     ]
     if not eligible or not replaceable:
         return
@@ -211,5 +213,3 @@ def install(game):
     reward_slots.take_deck = take
     mod_hooks.duel_ended = ended
     shop_rewards.normalize_reward = normalize
-
-
