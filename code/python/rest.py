@@ -4,16 +4,16 @@ from functools import wraps
 
 from . import bargains, card_work, deck_fit, paths, pending_choices
 
-TITLE = "Rest stop Â· Choose one"
+TITLE = "Rest stop · Choose one"
 HEAL = "powered_rest_heal"
 REFIT = "powered_rest_refit"
 CHOICES = (HEAL, REFIT)
 STATE = "powered_rest"
-LABEL = " Â· Rest stop after win"
+LABEL = " · Rest stop after win"
 
 
 def _is_rest(offer):
-    title = (offer or {}).get("title", "")
+    title = (offer or {}).get("title", "").replace("\u00c2\u00b7", "\u00b7")
     return title == TITLE or title.startswith(card_work.PREVIEW)
 
 

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "game": "0.2.74",
   "description": "Work in progress. Bank receipts, clearer rewards, safer reward choices, and new ranked Forge perks.",
   "options": [
