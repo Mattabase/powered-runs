@@ -34,6 +34,12 @@ Choose **Upgrade a monster** or **Transform a spare card**, then use **Show anot
 
 When the host selects a Curse Bargain, the game shows the exact shared coin reward and next-duel LP penalty before confirmation. After the host approves, their teammate sees the same terms and can accept or decline. The team receives the reward once after acceptance.
 
+## Tag choices in 0.18.4
+
+**Shared Assault** is an optional Relay setting. Both teammates attack with monsters summoned by their team, and at least one of those attacks must use a monster summoned by the other player. Win to collect the configured team bonus once.
+
+When the host proposes a mystery gamble, the guest can take the same gamble or choose the safe reward for both players. The game settles the reward after the guest responds.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.
