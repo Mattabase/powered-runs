@@ -125,6 +125,21 @@ def _millennium_offer(run):
         run["relic_picks"] = 1
 
 
+def _opening_role(game, card):
+    return (game.BY_ID[card]["data"]["type"] & 7,
+            game.normal_starter(card), game.needs_fusion_monster(card))
+
+
+def _swap_in(game, run, selected, removed, candidate):
+    previous = run["selected"]
+    trial = selected - {removed} | {candidate}
+    run["selected"] = sorted(trial)
+    if game.validate(run):
+        run["selected"] = previous
+        return selected
+    return trial
+
+
 def _signature_deck(game, run):
     """Tune the native starter deck around up to two cards already in the pool."""
     import relic_affinity
@@ -143,11 +158,6 @@ def _signature_deck(game, run):
         themed = bool(themes & _archetypes(game.BY_ID[card], relic_affinity))
         return 2 * named + themed
 
-    def role(index):
-        card = pool[index]
-        return (game.BY_ID[card]["data"]["type"] & 7,
-                game.normal_starter(card), game.needs_fusion_monster(card))
-
     selected = set(run["selected"])
     protected = set(signatures)
     candidates = sorted((i for i, card in enumerate(pool)
@@ -158,22 +168,52 @@ def _signature_deck(game, run):
     for candidate in candidates:
         eligible = [
             index for index in selected if pool[index] not in protected
-            and affinity(index) < affinity(candidate) and role(index) == role(candidate)
+            and affinity(index) < affinity(candidate) and _opening_role(game, pool[index]) == _opening_role(game, pool[candidate])
         ]
         if not eligible:
             continue
         removed = min(eligible, key=lambda index: (affinity(index), game.auto_score(run, index), index))
-        trial = selected - {removed} | {candidate}
-        previous = run["selected"]
-        run["selected"] = sorted(trial)
-        if game.validate(run):
-            run["selected"] = previous
+        trial = _swap_in(game, run, selected, removed, candidate)
+        if trial == selected:
             continue
         selected = trial
         changed += 1
         if changed == 2:
             break
     return changed
+
+
+def _toolbox_deck(game, run):
+    """Trade a few duplicate names for distinct cards in the same deck role."""
+    from collections import Counter
+
+    pool = run["pool"]
+    selected = set(run["selected"])
+    identities = Counter(game.limit_identity(pool[index]) for index in selected)
+    signatures = set(run["guaranteed"])
+    candidates = sorted((index for index, card in enumerate(pool)
+                         if index not in selected and card in game.BY_ID and not game.is_extra(card)),
+                        key=lambda index: (-game.auto_score(run, index), index))
+    changes = 0
+    for removed in sorted(selected, key=lambda index: (game.auto_score(run, index), index)):
+        card = pool[removed]
+        identity = game.limit_identity(card)
+        if card in signatures or identities[identity] < 2:
+            continue
+        candidate = next((index for index in candidates if not identities[game.limit_identity(pool[index])]
+                          and _opening_role(game, pool[index]) == _opening_role(game, card)), None)
+        if candidate is None:
+            continue
+        trial = _swap_in(game, run, selected, removed, candidate)
+        if trial == selected:
+            continue
+        selected = trial
+        identities[identity] -= 1
+        identities[game.limit_identity(pool[candidate])] += 1
+        changes += 1
+        if changes == 2:
+            break
+    return changes
 
 
 def _start(game, run, rng=random):
@@ -227,6 +267,8 @@ def _start(game, run, rng=random):
     run[RUN_KEY]["quick"] = True
     if mode == "signature":
         run[RUN_KEY]["signature_support"] = _signature_deck(game, run)
+    elif mode == "toolbox":
+        run[RUN_KEY]["toolbox_swaps"] = _toolbox_deck(game, run)
     if mode == "fast":
         # Packs are already dealt into the pool. This list drives the opening
         # animation, while pack_ids stays available to the reward system.

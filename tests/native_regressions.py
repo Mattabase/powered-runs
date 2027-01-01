@@ -423,3 +423,35 @@ def test_alchemist_cash():
 
 
 test_alchemist_cash()
+
+def test_toolbox_quick_start():
+    run = new_run()
+    fissure, alternative = [game.BY_NAME[name]["id"] for name in ("Fissure", "Smashing Ground")]
+    run["pool"] = [run["pool"][i] for i in run["selected"] if run["pool"][i] not in (fissure, alternative)]
+    run["pool"].extend((fissure, fissure, alternative))
+    run["selected"] = list(range(len(run["pool"]) - 1))
+    before = run["pool"][:]
+    assert game.validate(run) is None
+    assert mastery._toolbox_deck(game, run) == 1
+    assert game.validate(run) is None and run["pool"] == before
+    assert len([i for i in run["selected"] if run["pool"][i] == fissure]) == 1
+    assert len(before) - 1 in run["selected"]
+    profile = storage.profile()
+    options = mod_events.options()["powered-runs"]
+    previous = options["mastery_quick_start"]
+    try:
+        updated = copy.deepcopy(profile)
+        updated[mastery.PROFILE_KEY] = {mastery._key(seat): {"toolbox-unlock": 2} for seat in (0, 1)}
+        storage.write(storage.ROOT / "profile.json", updated)
+        options["mastery_quick_start"] = "toolbox"
+        solo = game.new_run(0, random.Random(105))
+        room = TagCampaign([0, 1], [updated, updated], seed=106)
+        assert all(run[mastery.RUN_KEY]["quick"] and "toolbox_swaps" in run[mastery.RUN_KEY]
+                   and game.validate(run) is None for run in [solo, *room.players])
+    finally:
+        options["mastery_quick_start"] = previous
+        storage.write(storage.ROOT / "profile.json", profile)
+    print("PASS Toolbox swaps one duplicate for a different owned card and runs in Solo and Tag")
+
+
+test_toolbox_quick_start()

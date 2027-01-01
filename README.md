@@ -50,6 +50,8 @@ Open **Mods → Powered Runs → Options** and preview **Powered**, **Balanced**
 
 An enabled Tag Bank offers its deposit when both players are ready to leave the shop. The prompt gives the total shared cost and the deposit going to your own Bank. Either teammate can decline. At the Alchemist, selling the materials pays coins and keeps both collections intact. In Tag, the guest can approve the sale or take the lower base payment.
 
+The **Toolbox** Quick Start is an optional mastery deck. It can replace up to two duplicate card names with different owned cards of the same role while retaining the signatures and deck legality.
+
 A full host reload resumes the last durable duel checkpoint. Rogue Duelist 0.2.74 writes the duel journal when the turn or phase changes, so actions in the current phase can need to be repeated after a reload. Relay credit is rebuilt from the journal the game replays.
 
 ## Release maintenance

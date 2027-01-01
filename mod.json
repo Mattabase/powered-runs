@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.18.7",
+  "version": "0.18.8",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -393,6 +393,10 @@
         {
           "value": "signature",
           "label": "Build around signature cards"
+        },
+        {
+          "value": "toolbox",
+          "label": "Build a varied Toolbox deck"
         },
         {
           "value": "off",
