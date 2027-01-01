@@ -21,6 +21,13 @@ Version 0.16.0 adds **Timekeeper’s Gift**, which boosts the next duel’s open
 
 Tested on Rogue Duelist 0.2.74 with Complete Collection 3.0.38 in online Tag. Complete Collection is a separate mod. The options in the Mods menu can be changed for your run preferences.
 
+## Scouting and ranked paths in 0.18.0
+
+- A route marked **Scout after a win** names two opponents for the next ordinary draft. Win the marked encounter to carry those leads forward. Later encounter rules can still make an opponent ineligible.
+- Pick a **Varied** setting under **Rival rematches and elite routes** to enable different elite risks. The route shows whether the enemy gets an extra opening card or your team starts with one fewer. When both Tag seats choose a Varied elite, the host's pick sets the team's opening-hand rule.
+- At Forge rank two, finish collecting your regular rewards and choose one fitting card or **Pass**. In Tag each seat chooses for its own deck. The Forge picker displays what each card has in common with your deck.
+- Merchant rank two grants one free restock per shop, and rank three adds an extra fitting single to shop stock. Rival Hunter rank two can offer scouting intel, and rank three prioritizes a fitting card from the rival's deck.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.
@@ -31,4 +38,4 @@ Powered Runs is an unofficial fan mod.
 
 Run `node --test tests/relay-compat.test.mjs` and run `tests/test_bank_ledger.py` with Python 3.12. The optional `tests/engine_acceptance.py` takes the path to a disposable, already extracted Rogue Duelist campaign runtime with this mod enabled. It writes test saves inside that runtime. Use a dedicated fixture directory, separate from the desktop game and its saves. The repository ships only the mod and its fixtures.
 
-Run `tools/package.py --out Powered-Runs-0.17.0.zip` with Python 3.12 to build a reproducible ZIP. The packager keeps mod files at the archive root and excludes development scripts and tests.
+Run `tools/package.py --out Powered-Runs-0.18.0.zip` with Python 3.12 to build a reproducible ZIP. The packager keeps mod files at the archive root and excludes development scripts and tests.
