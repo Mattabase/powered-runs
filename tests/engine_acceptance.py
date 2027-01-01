@@ -117,3 +117,25 @@ for rival_seat in (0, 1):
     cfg["mastery_pace"] = "generous"
 
 print("Forge rank bonuses and queued Rival Rematch/Rest continuity passed for both Tag seats.")
+
+for rank, index, count in ((2, 0, 2), (3, 2, 3)):
+    cfg["mastery_pace"] = "generous"
+    team = TagCampaign([0,1], [profile,profile], seed=649, easy=True)
+    team.shared["round"] = index
+    team.sync()
+    team.routes()
+    team.phase = "duel"
+    for seat, run in enumerate(team.players):
+        campaign.fill_picks(run)
+        run["pool"].append(mage)
+        run["selected"].append(len(run["pool"])-1)
+        run[paths.STATE] = {"key":"forge","rank":rank}
+        run.update(stage="duel", opponent=run["routes"][min(seat,len(run["routes"])-1)],
+                   duel={"id":f"forge-tag-{seat}","round":index,"enemy_deck":[support,other]})
+    team.finish(0, 8000, [])
+    assert all(len(run["last_reward_cards"]) == count for run in team.players)
+    if rank == 3:
+        first, second = (set(run.get(card_work.UPGRADES, ())) for run in team.players)
+        assert first and second and first.isdisjoint(second), (first, second)
+
+print("Both Tag decks receive distinct Forge boss upgrades and legal fitting cards.")
