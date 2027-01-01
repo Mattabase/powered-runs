@@ -255,10 +255,11 @@ def test_tag_bargain_consent():
     rest._queue(host, room.players)
     room.apply(0, "relic-pick", bargains.BLOOD)
     proposal = host[rest.STATE]["bargain"]
-    title = host["relic_offer"]["title"]
+    assert host["relic_offer"]["title"] == bargains.offer_title(proposal) + " · Host review"
     assert not guest["relic_offer"]
     room.apply(0, "relic-pick", bargains.AGREE)
-    assert guest["relic_offer"]["title"] == title and not host["relic_offer"]
+    assert guest["relic_offer"]["title"] == bargains.offer_title(proposal) + " · Teammate review"
+    assert not host["relic_offer"]
     assert room.shared["gold"] == starting and all(bargains.STATE not in run for run in room.players)
     rejects(lambda: room.apply(0, "relic-pick", bargains.AGREE), "already closed")
     room.apply(1, "relic-pick", bargains.DECLINE)
