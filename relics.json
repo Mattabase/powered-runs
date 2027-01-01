@@ -3,7 +3,7 @@
     {
       "key": "powered_millennium_puzzle",
       "name": "Millennium Puzzle",
-      "art": "Monster Reborn",
+      "art": "powered_millennium_puzzle.svg",
       "effect": "reward_card",
       "amount": 1,
       "tag": "economy",
@@ -13,7 +13,7 @@
     {
       "key": "powered_millennium_ring",
       "name": "Millennium Ring",
-      "art": "Sangan",
+      "art": "powered_millennium_ring.svg",
       "effect": "gold",
       "amount": 15,
       "tag": "economy",
@@ -23,7 +23,7 @@
     {
       "key": "powered_millennium_scales",
       "name": "Millennium Scales",
-      "art": "Solemn Judgment",
+      "art": "powered_millennium_scales.svg",
       "effect": "victory_heal",
       "amount": 600,
       "tag": "healing",
@@ -33,7 +33,7 @@
     {
       "key": "powered_millennium_rod",
       "name": "Millennium Rod",
-      "art": "Change of Heart",
+      "art": "powered_millennium_rod.svg",
       "effect": "atk",
       "amount": 250,
       "tag": "offense",
@@ -43,7 +43,7 @@
     {
       "key": "powered_millennium_necklace",
       "name": "Millennium Necklace",
-      "art": "Graceful Charity",
+      "art": "powered_millennium_necklace.svg",
       "effect": "discount",
       "amount": 15,
       "tag": "economy",
@@ -53,7 +53,7 @@
     {
       "key": "powered_millennium_key",
       "name": "Millennium Key",
-      "art": "Magic Cylinder",
+      "art": "powered_millennium_key.svg",
       "effect": "def",
       "amount": 400,
       "tag": "defense",
