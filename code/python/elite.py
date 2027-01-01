@@ -18,6 +18,8 @@ def _mark(run, rewards, workshop=(), count=1):
     import mod_modes
     import run_timeline
 
+    from . import scout
+
     run.pop(MARK, None)
     mode = mod_events.options().get("powered-runs", {}).get("rival_rematches", "on")
     varied = mode.endswith("_elites_varied")
@@ -32,6 +34,7 @@ def _mark(run, rewards, workshop=(), count=1):
         (run.get(rival.MARK) or {}).get("opponent"),
         (run.get(piece_hunt.MARK) or {}).get("opponent"),
         *workshop,
+        *(run.get(scout.SCOUTED) or ()),
     }
     choices = [
         opponent for opponent in reversed(routes[1:])

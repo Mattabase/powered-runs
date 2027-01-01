@@ -156,3 +156,63 @@ team = TagCampaign.restore(team.checkpoint())
 assert team.reroll_together()["price"] > 0
 
 print("Both Tag seats chose or passed their own Forge prize. Ranked Merchant stock and first free restock passed, including checkpoint restore.")
+
+# A deliberate scouting choice can pass over a mandatory boss without altering it.
+from mods.m_powered_runs import tag_workshop
+import run_timeline
+
+opts.update(workshop="two", tag_workshop="two", tag_workshop_service="rich",
+            mastery_pace="generous_paths_off", rival_rematches="on")
+walk = campaign.new_run(0, Random(430), easy=True)
+walk.update(round=1, relic_offer=None, relic_picks=0)
+campaign.auto_deck(walk)
+campaign.routes(walk, Random(73))
+lead = walk[scout.SCOUT]
+assert lead["due"] == [0, 3] and run_timeline.is_boss(walk, 2)
+assert "first draft after the boss" in walk["route_rewards"][str(lead["opponent"])]["label"]
+settle(walk, lead["opponent"], "solo-before-boss")
+walk["_save_slot"] = 3
+campaign.save(walk)
+walk = campaign.load_run(3)
+assert walk["round"] == 2 and run_timeline.is_boss(walk) and not walk.get(scout.SCOUTED)
+assert walk[scout.TRAIL]["following"] == lead["following"]
+settle(walk, walk["routes"][0], "solo-boss")
+assert walk["round"] == 3 and walk[scout.SCOUTED] == lead["following"]
+intel, supply = lead["following"]
+assert walk[scout.SCOUT]["opponent"] == intel and walk[scout.SCOUT]["onward"]
+assert str(supply) in walk["powered_workshop_routes"]["opponents"]
+assert str(intel) not in walk["powered_workshop_routes"]["opponents"]
+next_lead = walk[scout.SCOUT]
+settle(walk, intel, "solo-onward")
+assert walk[scout.TRAIL]["following"] == next_lead["following"]
+
+for seat in (0, 1):
+    team = ready_tag(649)
+    team.shared["round"] = 1
+    team.sync()
+    team.routes()
+    mark = team.players[seat][scout.SCOUT]
+    assert mark["due"] == [0, 3]
+    for index, run in enumerate(team.players):
+        opponent = mark["opponent"] if index == seat else run["routes"][0]
+        run.update(stage="duel", opponent=opponent, duel={"id": f"pre-boss-{index}"})
+    team.phase = "duel"
+    team.finish(0, 8000, [])
+    team = TagCampaign.restore(team.checkpoint())
+    team.leave_shop()
+    assert team.shared["round"] == 2 and not team.players[0].get(scout.SCOUTED)
+    assert team.shared[scout.TRAIL]["following"] == mark["following"]
+    for index, run in enumerate(team.players):
+        run.update(stage="duel", opponent=run["routes"][0], duel={"id": f"boss-{index}"})
+    team.phase = "duel"
+    team.finish(0, 8000, [])
+    team = TagCampaign.restore(team.checkpoint())
+    team.leave_shop()
+    assert team.shared["round"] == 3
+    intel, supply = mark["following"]
+    assert all(run[scout.SCOUTED] == [intel, supply] for run in team.players)
+    assert all(all(str(opponent) in run["route_rewards"] for opponent in run["routes"]) for run in team.players)
+    assert team.players[0][scout.SCOUT]["opponent"] == intel
+    assert supply in tag_workshop._current(team)["opponents"] and intel not in tag_workshop._current(team)["opponents"]
+
+print("Campaign scouting crosses the boss in Solo and either Tag seat, then forks into onward intel and supplies.")

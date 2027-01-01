@@ -51,12 +51,12 @@ def on_routes(run, rng):
         return
 
     eligible = [
-        str(opponent)
+        opponent
         for opponent in dict.fromkeys(run.get("routes") or [])
         if rewards.get(str(opponent), {}).get("label")
     ]
     # Keep at least one normal choice. Using route order leaves the game's RNG intact.
-    chosen = eligible[:min(count, max(0, len(eligible) - 1))]
+    chosen = [str(opponent) for opponent in scout.workshop_order(run, eligible)[:min(count, max(0, len(eligible) - 1))]]
     if chosen:
         run[WORKSHOP_ROUTES] = {
             "loop": run.get("loop", 0),

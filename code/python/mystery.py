@@ -37,6 +37,8 @@ def _mark(run, rewards, workshop=()):
     import mod_modes
     import run_timeline
 
+    from . import scout
+
     run.pop(MARK, None)
     option = mod_events.options().get("powered-runs", {}).get("tag_workshop_service", "varied")
     if (
@@ -48,6 +50,7 @@ def _mark(run, rewards, workshop=()):
     elite_mark = run.get(elite.MARK) or {}
     excluded = {
         *workshop,
+        *(run.get(scout.SCOUTED) or ()),
         *elite_mark.get("opponents", [elite_mark.get("opponent")]),
         *(run.get("fallen_routes") or ()),
         (run.get(rival.MARK) or {}).get("opponent"),

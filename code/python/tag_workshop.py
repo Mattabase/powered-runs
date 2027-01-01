@@ -15,15 +15,17 @@ SERVICES = {
 
 def _mark(campaign):
     import mod_events
+    import run_timeline
+    from . import scout
 
     options = mod_events.options().get(MOD_ID, {})
     count = {"off": 0, "one": 1, "two": 2}.get(options.get("tag_workshop", "two"), 2)
     campaign.shared.pop(MARK, None)
     round_index = campaign.shared["round"]
-    if not count or (round_index + 1) % 3 == 0:
+    if not count or run_timeline.is_boss(campaign.players[0], round_index):
         return
     routes = list(dict.fromkeys(campaign.players[0].get("routes", ())))
-    marked = routes[:min(count, max(0, len(routes) - 2))]
+    marked = scout.workshop_order(campaign.players[0], routes)[:min(count, max(0, len(routes) - 2))]
     if marked:
         campaign.shared[MARK] = {
             "round": round_index,

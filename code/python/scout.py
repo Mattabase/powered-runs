@@ -44,13 +44,33 @@ def eligible(players, index):
     return sorted((set(candidates) & allowed) - absent)
 
 
+def _next_draft(run):
+    import run_timeline
+
+    current = run["round"]
+    target = current + 1
+    if run_timeline.is_boss(run, target):
+        target += 1
+    return target if _allowed(run, target) else None
+
+
+def workshop_order(run, routes):
+    # Reserve one scouted opponent for onward intel. Use the other for supplies
+    # whenever both are still eligible in this draft.
+    intel, supply, *_ = [*(run.get(SCOUTED) or ()), None, None]
+    if supply not in routes:
+        return routes
+    return [supply, *(opponent for opponent in routes if opponent not in (supply, intel))]
+
+
 def mark(players, workshop=()):
     lead = players[0]
     for run in players:
         run.pop(SCOUT, None)
         run.pop(HUNT, None)
     current = lead["round"]
-    if not _allowed(lead, current) or not _allowed(lead, current + 1):
+    target = _next_draft(lead)
+    if not _allowed(lead, current) or target is None:
         return
     elites = lead.get(elite.MARK) or {}
     reserved = {
@@ -60,16 +80,20 @@ def mark(players, workshop=()):
         (lead.get(piece_hunt.MARK) or {}).get("opponent"),
         *(lead.get("fallen_routes") or ()),
     }
-    routes = [opponent for opponent in (lead.get("routes") or ())[1:] if opponent not in reserved]
-    # Keep the first option free of scouting. A Workshop can also carry the
-    # scouting lead when the remaining choices are already special encounters.
+    drafted = lead.get("routes") or ()
+    scouted = lead.get(SCOUTED) or ()
+    ordinary = next((opponent for opponent in drafted if opponent not in scouted), None)
+    routes = [opponent for opponent in drafted if opponent != ordinary and opponent not in reserved]
+    # Preserve an ordinary route. A Workshop can carry new intel if there is no free slot.
     available = [opponent for opponent in routes if opponent not in workshop] or routes
-    candidates = [opponent for opponent in eligible(players, current + 1)
+    candidates = [opponent for opponent in eligible(players, target)
                   if opponent not in lead["routes"]]
     if len(candidates) < 2:
         return
-    due = [lead.get("loop", 0), current + 1]
-    routes = {SCOUT: available[0]} if available else {}
+    due = [lead.get("loop", 0), target]
+    intel = next(iter(scouted), None)
+    onward = intel is not None and intel in available
+    routes = {SCOUT: intel if onward else available[0]} if available else {}
     hunt = (lead.get(rival.MARK) or {}).get("opponent")
     if hunt is not None and paths.rank(lead, "rival") >= 2:
         routes[HUNT] = hunt
@@ -77,7 +101,10 @@ def mark(players, workshop=()):
         seed = repr((lead.get("started_at"), due, lead["character"], opponent))
         following = sorted(Random(seed).sample(candidates, 2))
         for run in players:
-            run[key] = {"visit": elite._visit(lead), "opponent": opponent, "due": due, "following": following}
+            run[key] = {
+                "visit": elite._visit(lead), "opponent": opponent, "due": due, "following": following,
+                "onward": key == SCOUT and onward,
+            }
 
 
 def label(run, rewards, persist=False):
@@ -90,7 +117,10 @@ def label(run, rewards, persist=False):
         row = rewards.get(str(mark["opponent"]))
         if row and row.get("label"):
             names = " or ".join(content.CHARACTERS[opponent]["name"] for opponent in mark["following"])
-            badge = f" · {name} after a win: {names} on the next draft"
+            if mark.get("onward"):
+                name = "Onward intel"
+            timing = "the first draft after the boss" if mark["due"][1] > run["round"] + 1 else "the next draft"
+            badge = f" · {name} after a win: {names} on {timing}"
             if badge not in row["label"]:
                 row["label"] += badge
             if persist:
@@ -125,20 +155,25 @@ def seed(players, shared=None):
     keep.update(lead.get("fallen_routes") or ())
     keep.update((lead.get("mod_next_opponents") or {}).get("opponents", ()))
     replaceable = iter(opponent for opponent in reversed(routes[1:]) if opponent not in keep)
-    replacements = {}
     for opponent in wanted:
         if opponent not in routes:
             old = next(replaceable, None)
             if old is not None:
-                replacements[old] = opponent
                 routes[routes.index(old)] = opponent
     revealed = [opponent for opponent in wanted if opponent in routes]
+    current = set(routes)
+    leader_rewards = dict(lead.get("route_rewards") or {})
     for run in players:
+        before = set(run["routes"])
         run["routes"] = routes[:]
-        for old, opponent in replacements.items():
-            run["route_rewards"].pop(str(old), None)
-            run["route_rewards"][str(opponent)] = shop_rewards.reward_for(opponent)
+        rewards = run.setdefault("route_rewards", {})
+        for old in before - current:
+            rewards.pop(str(old), None)
             run.get("route_curses", {}).pop(str(old), None)
+        for opponent in routes:
+            key = str(opponent)
+            if key not in rewards:
+                rewards[key] = dict(leader_rewards[key]) if key in leader_rewards else shop_rewards.reward_for(opponent)
         run["revealed_opponents"] = list(dict.fromkeys(
             [opponent for opponent in run.get("revealed_opponents", ()) if opponent in routes] + revealed))
         run[SCOUTED] = revealed[:]

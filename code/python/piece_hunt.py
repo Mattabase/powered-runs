@@ -59,6 +59,8 @@ def _grant(run, visit):
 def _mark(run):
     import run_timeline
 
+    from . import scout
+
     run.pop(MARK, None)
     round_index = run["round"]
     routes = run.get("routes") or ()
@@ -68,7 +70,10 @@ def _mark(run):
         or not run_timeline.is_boss(run, round_index + 1) or not _missing(run)
     ):
         return
-    run[MARK] = {"visit": _visit(run), "opponent": routes[-2]}
+    eligible = [opponent for opponent in reversed(routes[1:-1])
+                if opponent not in (run.get(scout.SCOUTED) or ())]
+    if eligible:
+        run[MARK] = {"visit": _visit(run), "opponent": eligible[0]}
 
 
 def _earned(run, boss):
