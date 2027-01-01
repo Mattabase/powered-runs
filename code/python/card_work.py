@@ -1,0 +1,205 @@
+"""Legal rest-stop upgrades and transforms for each player's card pool."""
+
+from collections import Counter
+
+from . import deck_fit
+
+UPGRADE = "powered_rest_upgrade"
+TRANSFORM = "powered_rest_transform"
+CONFIRM = "powered_card_work_confirm"
+CANCEL = "powered_card_work_cancel"
+SERVICES = (UPGRADE, TRANSFORM)
+CHOICES = (*SERVICES, CONFIRM, CANCEL)
+PREVIEW = "Confirm card work"
+_installed = False
+UPGRADES = "powered_card_upgrades"
+
+
+def enable():
+    import passives
+    from functools import wraps
+    from tag_campaign import TagCampaign
+
+    global _installed
+    if _installed:
+        return
+    _installed = True
+    original_script = passives.script
+    original_prepare = TagCampaign.prepare
+
+    @wraps(original_script)
+    def script(run, *args, **kwargs):
+        base = original_script(run, *args, **kwargs)
+        return base if run.get("history_mode") == "tag" else base + _upgrade_lua([run])
+
+    @wraps(original_prepare)
+    def prepare(room, *args, **kwargs):
+        result = original_prepare(room, *args, **kwargs)
+        if room.duel and room.duel.get("mode") != "pvp":
+            room.duel["passives"] += _upgrade_lua(room.players)
+        return result
+
+    passives.script = script
+    TagCampaign.prepare = prepare
+
+
+def _upgrade_lua(players):
+    if not strength() or any(run.get("challenge_level", 0) < 0 for run in players):
+        return ""
+    upgraded = {}
+    for run in players:
+        for code, (atk, defense) in (run.get(UPGRADES) or {}).items():
+            previous = upgraded.get(int(code), (0, 0))
+            upgraded[int(code)] = (max(atk, previous[0]), max(defense, previous[1]))
+    if not upgraded:
+        return ""
+    lines = []
+    for code, (atk, defense) in sorted(upgraded.items()):
+        lines.append(f"""
+do
+ local e=Effect.GlobalEffect()
+ e:SetType(EFFECT_TYPE_FIELD)
+ e:SetCode(EFFECT_UPDATE_ATTACK)
+ e:SetTargetRange(LOCATION_MZONE,0)
+ e:SetTarget(function(_,c) return c:IsFaceup() and c:GetOriginalCode()=={code} end)
+ e:SetValue({int(atk)})
+ Duel.RegisterEffect(e,0)
+ local d=e:Clone()
+ d:SetCode(EFFECT_UPDATE_DEFENSE)
+ d:SetValue({int(defense)})
+ Duel.RegisterEffect(d,0)
+end
+""")
+    return "".join(lines)
+
+
+def strength():
+    import mod_events
+
+    value = mod_events.options().get(deck_fit.MOD_ID, {}).get(deck_fit.OPTION_ID, "2")
+    _, _, mode = value.partition("_work_")
+    return {"off": 0, "standard": 1}.get(mode, 2) if _installed else 0
+
+
+def _type(card):
+    return int(card.get("data", {}).get("type") or 0)
+
+
+def _legal(run, game):
+    import approved_relics
+    import custom_cards
+    import random_cards
+
+    if random_cards.has_pool(run):
+        return []
+    owned = Counter(game.limit_identity(card) for card in run["pool"] if card in game.BY_ID)
+    reward = run.get("reward_slots") or {}
+    source = reward.get("source") or run.get("last_reward_cards", ())
+    candidates = dict.fromkeys([*source, *deck_fit._starter_cards(run), *run["pool"]])
+    legal = []
+    for card_id in candidates:
+        card = game.BY_ID.get(card_id)
+        if not card or card_id in custom_cards.IDS or random_cards.is_random(card_id) or _type(card) & 0x4000:
+            continue
+        limit = approved_relics.card_limit(run, card_id)
+        if limit is None or owned[game.limit_identity(card_id)] < limit:
+            legal.append(card_id)
+    return legal
+
+
+def _role(game, card_id):
+    card_type = _type(game.BY_ID[card_id])
+    mechanics = 0x40 | 0x80 | 0x2000 | 0x800000 | 0x4000000
+    return card_type & 7, game.is_extra(card_id), card_type & mechanics
+
+
+def _upgrade(run, game, mode, blocked):
+    marks = run.get("card_marks") or {}
+    targets = [index for index in run["selected"] if 0 <= index < len(run["pool"])]
+    targets.sort(key=lambda index: -marks.get(str(run["pool"][index]), 0))
+    for index in targets:
+        current = run["pool"][index]
+        card = game.BY_ID.get(current)
+        if (not card or not _type(card) & 1 or _type(card) & (0x4000 | 0x4000000) or marks.get(str(current)) == -1
+                or str(current) in blocked):
+            continue
+        atk, defense = (400, 300) if mode == 2 else (200, 150)
+        return {"from": current, "atk": atk, "def": defense, "index": index}
+    return None
+
+
+def _transform(run, game, candidates, mode, blocked_indexes=()):
+    selected = set(run["selected"])
+    protected = set(run.get("guaranteed", ())) | {run.get("golden_card")}
+    marks = run.get("card_marks") or {}
+    modified = run.get("card_mods") or {}
+    legacy = run.get("faulty") or {}
+    spare = [
+        index for index, card in enumerate(run["pool"])
+        if index not in selected and index not in blocked_indexes and card in game.BY_ID and card not in protected
+        and not (_type(game.BY_ID[card]) & 0x4000)
+        and str(index) not in modified and str(card) not in legacy
+        and marks.get(str(card), 0) <= 0
+    ]
+    spare.sort(key=lambda index: marks.get(str(run["pool"][index]), 0))
+    if not spare:
+        return None
+    _, owned, ranked = deck_fit._ranked_cards(run, candidates, len(run["pool"]), game)
+    allowed = set(candidates)
+    by_fit = sorted((row for row in ranked if row[1] in allowed), key=lambda row: (-row[0], owned[row[2]]))
+    for index in spare:
+        source = run["pool"][index]
+        for rating, candidate, identity, _ in by_fit:
+            if mode == 1 and rating < 2:
+                continue
+            if _role(game, source) == _role(game, candidate) and game.limit_identity(source) != identity:
+                return {"from": source, "to": candidate, "index": index}
+    return None
+
+
+def plan(run, key, game, blocked=()):
+    mode = strength()
+    if key not in SERVICES or not mode or not run.get("selected"):
+        return None
+    if key == UPGRADE:
+        return _upgrade(run, game, mode, set(blocked) | set(run.get(UPGRADES) or {}))
+    candidates = _legal(run, game)
+    if not candidates:
+        return None
+    return _transform(run, game, candidates, mode)
+
+
+def team_plans(team, key, game):
+    blocked = {code for player in team for code in (player.get(UPGRADES) or {})}
+    results = []
+    for player in team:
+        change = plan(player, key, game, blocked)
+        if change and key == UPGRADE:
+            blocked.add(str(change["from"]))
+        results.append(change)
+    return results
+
+
+def preview(run, key, plans, team, game):
+    import content
+
+    excerpts = []
+    for player, change in zip(team, plans):
+        if change is None:
+            continue
+        before = game.BY_ID[change["from"]]["name"]
+        actor = content.CHARACTERS[player["character"]]["name"]
+        if key == UPGRADE:
+            excerpts.append(f"{actor} · {before} +{change['atk']} ATK / +{change['def']} DEF")
+        else:
+            after = game.BY_ID[change["to"]]["name"]
+            excerpts.append(f"{actor} · {before} → {after}")
+    run["powered_rest"]["preview"] = {"key": key, "plans": plans}
+    run["relic_offer"] = {"title": PREVIEW + " · " + " / ".join(excerpts), "options": [CONFIRM, CANCEL], "rerolls_left": 0}
+
+
+def apply(run, key, change):
+    if key == UPGRADE:
+        run.setdefault(UPGRADES, {})[str(change["from"])] = [change["atk"], change["def"]]
+    else:
+        run["pool"][change["index"]] = change["to"]

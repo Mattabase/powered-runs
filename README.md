@@ -1,0 +1,28 @@
+# Powered Runs (WIP)
+
+Powered Runs is a work-in-progress gameplay mod for Yu-Gi-Oh! Rogue Duelist. It adds more decisions between duels and more ways to build momentum over a run, in Solo and online Tag.
+
+## Install or update
+
+1. Open **Mods** in Rogue Duelist.
+2. Paste `https://github.com/Mattabase/powered-runs` into the GitHub link field, then select **Install from link**.
+3. Review the code-mod prompt, choose which save to use if prompted, and restart the game.
+
+You can also download the ZIP from the [latest release](https://github.com/Mattabase/powered-runs/releases/latest) and import it through **Mods**. The mod declares its GitHub repository as its update source. From **Mods**, select **Check for updates** or enable automatic updates for Powered Runs. Restart when the game prompts you.
+
+## What it adds
+
+- Tunable victory coins, starter rewards, character mastery, and quick starts
+- Deck-fit rewards, a bank, Workshop services, and Forge, Merchant, and Rival Hunter progression paths
+- Elite encounters, rival rematches, Tag relay contracts, rest stops, and curse bargains
+- Millennium Pieces and combos, card upgrades and transforms, and mystery encounters with Safe or Gamble rewards
+
+Version 0.16.0 adds **Timekeeper’s Gift**, which boosts the next duel’s opening hand, and **Alchemist’s Lab**, which transforms eligible spare cards. Tag coin rewards go to the shared wallet once.
+
+Tested on Rogue Duelist 0.2.74 with Complete Collection 3.0.38 in online Tag. Complete Collection is a separate mod. The options in the Mods menu can be changed for your run preferences.
+
+## Release maintenance
+
+The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.
+
+Powered Runs is an unofficial fan mod.

@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "workshop",
+      "name": "Workshop",
+      "text": "Use the pass earned by beating a Workshop opponent.",
+      "menu": "workshop",
+      "button": true
+    },
+    {
+      "name": "Bank",
+      "id": "bank",
+      "text": "Save coins for your next run.",
+      "menu": "bank",
+      "button": true
+    }
+  ]
+}

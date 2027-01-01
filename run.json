@@ -1,0 +1,244 @@
+{
+  "rules": [
+    {
+      "when": "duel_won",
+      "if": {
+        "option": {
+          "is": "5",
+          "id": "victory_coins"
+        }
+      },
+      "do": {
+        "coins": 5
+      }
+    },
+    {
+      "when": "duel_won",
+      "if": {
+        "option": {
+          "is": "10",
+          "id": "victory_coins"
+        }
+      },
+      "do": {
+        "coins": 10
+      }
+    },
+    {
+      "when": "duel_won",
+      "if": {
+        "option": {
+          "is": "20",
+          "id": "victory_coins"
+        }
+      },
+      "do": {
+        "coins": 20
+      }
+    },
+    {
+      "when": "duel_won",
+      "if": {
+        "option": {
+          "is": "30",
+          "id": "victory_coins"
+        }
+      },
+      "do": {
+        "coins": 30
+      }
+    },
+    {
+      "when": "boss_won",
+      "if": {
+        "option": {
+          "is": "10",
+          "id": "boss_coins"
+        }
+      },
+      "do": {
+        "coins": 10
+      }
+    },
+    {
+      "when": "boss_won",
+      "if": {
+        "option": {
+          "is": "20",
+          "id": "boss_coins"
+        }
+      },
+      "do": {
+        "coins": 20
+      }
+    },
+    {
+      "when": "boss_won",
+      "if": {
+        "option": {
+          "is": "40",
+          "id": "boss_coins"
+        }
+      },
+      "do": {
+        "coins": 40
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "challenge_level": {
+          "min": 0
+        },
+        "option": {
+          "id": "starting_relics",
+          "is": "choose_one"
+        }
+      },
+      "do": {
+        "title": "Choose an extra starting relic",
+        "relic_choice": [
+          "urn",
+          "bargain",
+          "chalice"
+        ]
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "challenge_level": {
+          "min": 0
+        },
+        "option": {
+          "id": "starting_relics",
+          "is": "merchant_pair"
+        }
+      },
+      "do": {
+        "relics": [
+          "urn",
+          "bargain"
+        ]
+      }
+    },
+    {
+      "when": "boss_won",
+      "do": {
+        "count": "powered_runs_boss_wins"
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "option": {
+          "id": "boss_mastery",
+          "is": "standard"
+        },
+        "counter": {
+          "name": "powered_runs_boss_wins",
+          "min": 3,
+          "max": 8
+        }
+      },
+      "do": {
+        "coins": 10
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "option": {
+          "id": "boss_mastery",
+          "is": "standard"
+        },
+        "counter": {
+          "name": "powered_runs_boss_wins",
+          "min": 9,
+          "max": 17
+        }
+      },
+      "do": {
+        "coins": 20
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "option": {
+          "id": "boss_mastery",
+          "is": "standard"
+        },
+        "counter": {
+          "name": "powered_runs_boss_wins",
+          "min": 18
+        }
+      },
+      "do": {
+        "coins": 30
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "option": {
+          "id": "boss_mastery",
+          "is": "generous"
+        },
+        "counter": {
+          "name": "powered_runs_boss_wins",
+          "min": 3,
+          "max": 8
+        }
+      },
+      "do": {
+        "coins": 20
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "option": {
+          "id": "boss_mastery",
+          "is": "generous"
+        },
+        "counter": {
+          "name": "powered_runs_boss_wins",
+          "min": 9,
+          "max": 17
+        }
+      },
+      "do": {
+        "coins": 35
+      }
+    },
+    {
+      "when": "run_start",
+      "if": {
+        "option": {
+          "id": "boss_mastery",
+          "is": "generous"
+        },
+        "counter": {
+          "name": "powered_runs_boss_wins",
+          "min": 18
+        }
+      },
+      "do": {
+        "coins": 50
+      }
+    },
+    {
+      "when": "duel_won",
+      "do": {
+        "python": "rules/workshop.py"
+      }
+    },
+    {
+      "when": "shop_left",
+      "do": {
+        "python": "rules/workshop.py"
+      }
+    }
+  ]
+}

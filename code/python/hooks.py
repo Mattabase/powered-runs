@@ -1,0 +1,104 @@
+"""Route previews and workshop stock for Powered Runs."""
+
+import mod_events
+import run_timeline
+
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery
+
+MOD_ID = "powered-runs"
+WORKSHOP_ITEM = f"{MOD_ID}:workshop"
+WORKSHOP_PASS = f"{MOD_ID}:workshop_pass"
+WORKSHOP_ROUTES = "powered_workshop_routes"
+LABEL_SUFFIX = " · Workshop access"
+SHOP_SUFFIX = " · Shop after win"
+
+
+def shop_ahead(run):
+    """Preview the shop following a normal encounter if the next stop allows it."""
+    next_round = run["round"] + 1
+    if run.get("secret_challenge") or run_timeline.is_boss(run) or next_round >= run_timeline.length(run):
+        return False
+    next_duel = run_timeline.duel(run, next_round) or {}
+    return next_duel.get("shop", True) is not False
+
+
+def on_routes(run, rng):
+    """Mark one or two non-boss opponents without changing the base rewards."""
+    if run.get("history_mode") != "tag":
+        rival.routes([run], rng)
+    mode = mod_events.options().get(MOD_ID, {}).get("workshop", "one")
+    count = {"one": 1, "two": 2}.get(mode, 0)
+    # Some game hooks redraw the same screen. Clear the old marker first.
+    run.pop(WORKSHOP_ROUTES, None)
+    rewards = run.get("route_rewards") or {}
+    next_shop = run.get("history_mode") != "tag" and shop_ahead(run)
+    for reward in rewards.values():
+        if isinstance(reward.get("label"), str):
+            label = reward["label"].removesuffix(LABEL_SUFFIX).removesuffix(SHOP_SUFFIX)
+            reward["label"] = label + SHOP_SUFFIX if next_shop and label else label
+    if run.get("history_mode") != "tag":
+        paths.label_routes(run, rewards)
+        rest.label_routes(run, rewards)
+        millennium_combos.label_routes(run, rewards)
+        piece_hunt.preview_solo(run, rewards)
+        elite.preview_solo(run, rewards)
+        mystery.preview_solo(run, rewards, expanded=True, extra_events=True)
+    if not count or not next_shop:
+        return
+
+    eligible = [
+        str(opponent)
+        for opponent in dict.fromkeys(run.get("routes") or [])
+        if rewards.get(str(opponent), {}).get("label")
+    ]
+    # Keep at least one normal choice. Using route order leaves the game's RNG intact.
+    chosen = eligible[:min(count, max(0, len(eligible) - 1))]
+    if chosen:
+        run[WORKSHOP_ROUTES] = {
+            "loop": run.get("loop", 0),
+            "duel": int(run["round"]) + 1,
+            "opponents": chosen,
+        }
+    for opponent in chosen:
+        rewards[opponent]["label"] += LABEL_SUFFIX
+
+
+def on_shop_stocked(run, items, rng):
+    bank.stock(items)
+    """Only offer the workshop in a shop where the player has earned access."""
+    if not (run.get("mod_vars") or {}).get(WORKSHOP_PASS):
+        items[:] = [item for item in items if item.get("id") != WORKSHOP_ITEM]
+
+
+def on_cards_installed(game):
+    deck_fit.install(game)
+    rival.install(game)
+    mastery.install(game)
+
+    tag_workshop.install()
+    bank.install()
+    paths.install(game)
+    rest.install()
+    bargains.install()
+    millennium_combos.install()
+    piece_hunt.install()
+    card_work.enable()
+    elite.install(game)
+    mystery.install(game, choose_rewards=True, expanded_events=True, extra_events=True)
+
+
+
+
+
+def on_relic_allowed(run, key):
+    return key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES
+
+
+
+
+
+
+
+
+
+

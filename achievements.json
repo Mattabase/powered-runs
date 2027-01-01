@@ -1,0 +1,28 @@
+{
+  "add": [
+    {
+      "id": "powered_runs_boss_mastery_1",
+      "name": "Boss Challenger",
+      "description": "Win 3 boss duels with Powered Runs.",
+      "metric": "mod:powered_runs_boss_wins",
+      "target": 3,
+      "reward": "Boss mastery rank 1 starting coins"
+    },
+    {
+      "id": "powered_runs_boss_mastery_2",
+      "name": "Boss Veteran",
+      "description": "Win 9 boss duels with Powered Runs.",
+      "metric": "mod:powered_runs_boss_wins",
+      "target": 9,
+      "reward": "Boss mastery rank 2 starting coins"
+    },
+    {
+      "id": "powered_runs_boss_mastery_3",
+      "name": "Boss Master",
+      "description": "Win 18 boss duels with Powered Runs.",
+      "metric": "mod:powered_runs_boss_wins",
+      "target": 18,
+      "reward": "Boss mastery rank 3 starting coins"
+    }
+  ]
+}

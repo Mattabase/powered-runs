@@ -1,0 +1,108 @@
+{
+  "menus": {
+    "workshop": {
+      "title": "Workshop",
+      "items": [
+        {
+          "text": "Spend your Workshop pass on one service before leaving this shop."
+        },
+        {
+          "button": "Salvage an unused card for 25 coins",
+          "if": {
+            "var": {
+              "name": "workshop_pass",
+              "is": 1
+            }
+          },
+          "do": [
+            {
+              "trade_cards": {
+                "n": 1,
+                "from_deck": false
+              },
+              "coins_per_card": 25,
+              "var": {
+                "name": "workshop_pass",
+                "set": 0
+              }
+            }
+          ]
+        },
+        {
+          "button": "Take 15 coins",
+          "if": {
+            "var": {
+              "name": "workshop_pass",
+              "is": 1
+            }
+          },
+          "do": [
+            {
+              "coins": 15,
+              "var": {
+                "name": "workshop_pass",
+                "set": 0
+              }
+            }
+          ]
+        },
+        {
+          "button": "Repair for 1,500 LP",
+          "if": {
+            "var": {
+              "name": "workshop_pass",
+              "is": 1
+            }
+          },
+          "do": [
+            {
+              "heal": 1500,
+              "var": {
+                "name": "workshop_pass",
+                "set": 0
+              }
+            }
+          ]
+        },
+        {
+          "button": "Save the pass for later in this shop"
+        }
+      ]
+    },
+    "bank": {
+      "items": [
+        {
+          "text": "Deposit coins to collect them automatically at the start of your next run."
+        },
+        {
+          "button": "Deposit 25 coins",
+          "do": [
+            {
+              "pay": 25
+            }
+          ]
+        },
+        {
+          "button": "Deposit 50 coins",
+          "do": [
+            {
+              "pay": 50
+            }
+          ]
+        },
+        {
+          "button": "Deposit 100 coins",
+          "do": [
+            {
+              "pay": 100
+            }
+          ]
+        },
+        {
+          "button": "Back to shop"
+        }
+      ],
+      "title": "Bank"
+    }
+  }
+}

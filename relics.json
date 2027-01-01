@@ -1,0 +1,142 @@
+{
+  "add": [
+    {
+      "key": "powered_millennium_puzzle",
+      "name": "Millennium Puzzle",
+      "art": "Monster Reborn",
+      "effect": "reward_card",
+      "amount": 1,
+      "tag": "economy",
+      "price": 100,
+      "description": "Gain one additional card from the defeated deck after each victory. Combines with the Rod for more deck-fit victory cards."
+    },
+    {
+      "key": "powered_millennium_ring",
+      "name": "Millennium Ring",
+      "art": "Sangan",
+      "effect": "gold",
+      "amount": 15,
+      "tag": "economy",
+      "price": 75,
+      "description": "Earn 15 additional coins after each victory. Combines with the Necklace for bonus victory coins."
+    },
+    {
+      "key": "powered_millennium_scales",
+      "name": "Millennium Scales",
+      "art": "Solemn Judgment",
+      "effect": "victory_heal",
+      "amount": 600,
+      "tag": "healing",
+      "price": 75,
+      "description": "Recover 600 LP after each victory, up to your healing limit. Combines with the Key for extra healing after wins."
+    },
+    {
+      "key": "powered_millennium_rod",
+      "name": "Millennium Rod",
+      "art": "Change of Heart",
+      "effect": "atk",
+      "amount": 250,
+      "tag": "offense",
+      "price": 90,
+      "description": "Face-up monsters you control gain 250 ATK. Combines with the Puzzle for more deck-fit victory cards."
+    },
+    {
+      "key": "powered_millennium_necklace",
+      "name": "Millennium Necklace",
+      "art": "Graceful Charity",
+      "effect": "discount",
+      "amount": 15,
+      "tag": "economy",
+      "price": 85,
+      "description": "Shop prices are reduced by 15%. Combines with the Ring for bonus victory coins and with the Eye for an extra opening card."
+    },
+    {
+      "key": "powered_millennium_key",
+      "name": "Millennium Key",
+      "art": "Magic Cylinder",
+      "effect": "def",
+      "amount": 400,
+      "tag": "defense",
+      "price": 75,
+      "description": "Face-up monsters you control gain 400 DEF. Combines with the Scales for extra healing after wins."
+    },
+    {
+      "name": "Forge",
+      "description": "Improve deck-fit victory rewards. Choose Forge again after a boss to strengthen it.",
+      "key": "powered_path_forge",
+      "art": "Polymerization"
+    },
+    {
+      "name": "Merchant",
+      "description": "Earn more coins on wins and interest on Bank deposits. Choose Merchant again after a boss to strengthen it.",
+      "key": "powered_path_merchant",
+      "art": "Pot of Greed"
+    },
+    {
+      "name": "Rival Hunter",
+      "description": "Fight tougher rivals for more card choices and bonus coins. Choose Rival Hunter again after a boss to strengthen it.",
+      "key": "powered_path_rival",
+      "art": "Monster Reborn"
+    },
+    {
+      "name": "Recover LP",
+      "description": "Recover up to 2,000 LP on Powerful or 1,000 on Standard, up to the current healing limit. In Tag this heals the team once.",
+      "key": "powered_rest_heal",
+      "art": "Solemn Wishes"
+    },
+    {
+      "name": "Refit your deck",
+      "description": "Add one legal card that fits your current deck to your card pool. In Tag, each deck with an eligible match gets one card.",
+      "key": "powered_rest_refit",
+      "art": "Pot of Duality"
+    },
+    {
+      "name": "Blood Price",
+      "description": "Gain 90 coins and start the next duel with 1,500 fewer LP. Standard gives 60 coins for 1,000 fewer starting LP.",
+      "key": "powered_bargain_blood",
+      "art": "Solemn Judgment"
+    },
+    {
+      "name": "Arm the Rival",
+      "description": "Gain 120 coins and give the next opponent 2,500 extra starting LP. Standard gives 80 coins for 1,800 extra enemy LP.",
+      "key": "powered_bargain_rival",
+      "art": "United We Stand"
+    },
+    {
+      "name": "Upgrade a monster",
+      "description": "Give one monster name in your deck +400 ATK and +300 DEF while face-up for the rest of the run. Standard gives +200/+150. In Tag either teammate can use the upgraded name. Review your target before confirming.",
+      "key": "powered_rest_upgrade",
+      "art": "Level Up!"
+    },
+    {
+      "name": "Transform a spare card",
+      "description": "Replace an unused card with a legal, deck-fitting card in the same role. Avoid a card to prioritize it. Review your target before confirming.",
+      "key": "powered_rest_transform",
+      "art": "Metamorphosis"
+    },
+    {
+      "name": "Confirm card work",
+      "description": "Accept the previewed change and spend this rest stop.",
+      "key": "powered_card_work_confirm",
+      "art": "Polymerization"
+    },
+    {
+      "name": "Back to rest choices",
+      "description": "Return to the other rest choices without spending this stop.",
+      "key": "powered_card_work_cancel",
+      "art": "Reload"
+    },
+    {
+      "name": "Take the safe reward",
+      "description": "Take the full event reward. The Alchemist transforms an eligible spare card per deck. The Timekeeper adds opening cards for the next duel.",
+      "key": "powered_mystery_safe",
+      "art": "Pot of Duality"
+    },
+    {
+      "name": "Gamble for double",
+      "description": "A 50% chance to double the mystery payout. On a miss, take half the coins, healing, upgrade stats, and opening cards, with no bonus cards or transforms.",
+      "key": "powered_mystery_risk",
+      "art": "Dice Jar"
+    }
+  ]
+}

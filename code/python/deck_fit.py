@@ -1,0 +1,146 @@
+"""Make existing victory card rewards useful to the current deck."""
+
+from collections import Counter
+from functools import wraps
+from . import millennium_combos, paths
+
+MOD_ID = "powered-runs"
+OPTION_ID = "deck_fit_slots"
+DEFAULT_SLOTS = "2"
+MAX_SLOTS = 3
+
+
+def configured_slots():
+    import mod_events
+
+    value = mod_events.options().get(MOD_ID, {}).get(OPTION_ID, DEFAULT_SLOTS).split("_work_", 1)[0]
+    try:
+        return max(0, min(MAX_SLOTS, int(value)))
+    except (TypeError, ValueError):
+        return int(DEFAULT_SLOTS)
+
+
+def _starter_cards(run):
+    import content
+
+    # Only packs that were actually eligible for this run, including modded eras.
+    for pack_id in run.get("pack_ids", ()):
+        pack = content.PACK_BY_ID.get(pack_id, {})
+        yield from pack.get("common", ())
+        yield from pack.get("rare", ())
+
+
+def _ranked_cards(run, source, start, game):
+    import approved_relics
+    import relic_affinity
+
+    pool = run["pool"]
+    selected = run.get("selected", ())
+    deck = Counter(
+        pool[index]
+        for index in selected
+        if 0 <= index < start and pool[index] in game.BY_ID
+    )
+    nearby = relic_affinity.related_ids(deck)
+
+    def archetypes(card_id):
+        return {
+            tag
+            for tag in relic_affinity.card_weight_tags(game.BY_ID[card_id], raw=True)
+            if tag.startswith("set:")
+        }
+
+    themes = Counter()
+    for card_id, copies in deck.items():
+        for archetype in archetypes(card_id):
+            themes[archetype] += copies
+
+    def fit(card_id):
+        if card_id not in game.BY_ID:
+            return 0
+        named_support = relic_affinity.canonical_id(card_id) in nearby
+        theme_members = max((themes[tag] for tag in archetypes(card_id)), default=0)
+        return 2 * int(named_support) + theme_members
+
+    owned = Counter(game.limit_identity(card) for card in pool if card in game.BY_ID)
+    candidates = []
+    for card_id in dict.fromkeys([*source, *_starter_cards(run)]):
+        rating = fit(card_id)
+        if not rating or game.BY_ID[card_id].get("data", {}).get("type", 0) & 0x4000:
+            continue
+        limit = approved_relics.card_limit(run, card_id)
+        identity = game.limit_identity(card_id)
+        if limit is None or owned[identity] < limit:
+            candidates.append((rating, card_id, identity, limit))
+    return fit, owned, candidates
+
+
+def refit_card(run, game):
+    import random_cards
+
+    if random_cards.has_pool(run):
+        return None
+    offer = run.get("reward_slots") or {}
+    source = offer.get("source") or run.get("last_reward_cards", ())
+    _, owned, candidates = _ranked_cards(run, source, len(run["pool"]), game)
+    if candidates:
+        return max(candidates, key=lambda item: (item[0], -owned[item[2]]))[1]
+
+
+def _target_cards(run, source, start, slots, game):
+    import random_cards
+
+    if not slots or not source or random_cards.has_pool(run):
+        return
+    pool = run["pool"]
+    rewards = run.get("last_reward_cards", [])
+    if not rewards or pool[start:] != rewards or not run.get("selected"):
+        return
+    selected = run["selected"]
+    fit, owned, candidates = _ranked_cards(run, source, start, game)
+
+    remaining = slots - sum(fit(card) > 0 for card in rewards)
+    for index, original in enumerate(rewards):
+        if remaining <= 0:
+            break
+        if start + index in selected or fit(original):
+            continue
+        eligible = [
+            candidate
+            for candidate in candidates
+            if candidate[3] is None or owned[candidate[2]] < candidate[3]
+        ]
+        if not eligible:
+            break
+        best = max(eligible, key=lambda item: (item[0], -owned[item[2]]))
+        _, card_id, identity, _ = best
+        candidates = [candidate for candidate in candidates if candidate[2] != identity]
+        if original in game.BY_ID:
+            owned[game.limit_identity(original)] -= 1
+        owned[identity] += 1
+        rewards[index] = pool[start + index] = card_id
+        remaining -= 1
+    run["last_reward_card"] = rewards[0]
+
+
+def install(game):
+    """Wrap the native reward slots for both solo and each player in Tag."""
+    import reward_slots
+
+    original = reward_slots.prepare
+    if getattr(original, "_powered_deck_fit", False):
+        return
+
+    @wraps(original)
+    def prepare(run, source, start):
+        # Build the original serialized reward offer first. Its index and
+        # reroll-source semantics are preserved for existing shop clients.
+        original(run, source, start)
+        offer = run.get("reward_slots") or {}
+        bonus = paths.rank(run, "forge")
+        if paths.strength() == 1 and bonus:
+            bonus = (bonus + 1) // 2
+        _target_cards(run, offer.get("source", ()), start, configured_slots() + bonus + millennium_combos.fit_bonus(run), game)
+
+    prepare._powered_deck_fit = True
+    reward_slots.prepare = prepare

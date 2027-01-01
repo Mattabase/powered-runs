@@ -1,0 +1,586 @@
+{
+  "format": 1,
+  "id": "powered-runs",
+  "name": "Powered Runs (WIP)",
+  "version": "0.16.0",
+  "game": "0.2.74",
+  "description": "Work in progress. Discover the Timekeeper and Alchemist on mystery routes.",
+  "options": [
+    {
+      "default": "30",
+      "hint": "Adds this many coins after each campaign win, including boss wins.",
+      "id": "victory_coins",
+      "choices": [
+        "0",
+        "5",
+        "10",
+        "20",
+        "30"
+      ],
+      "label": "Bonus coins per win",
+      "type": "choice"
+    },
+    {
+      "default": "40",
+      "hint": "Adds this many coins on top of the victory bonus when you beat a boss.",
+      "id": "boss_coins",
+      "choices": [
+        "0",
+        "10",
+        "20",
+        "40"
+      ],
+      "label": "Extra coins per boss win",
+      "type": "choice"
+    },
+    {
+      "id": "starting_relics",
+      "label": "Extra starting relics",
+      "type": "choice",
+      "choices": [
+        "off",
+        "choose_one",
+        "merchant_pair"
+      ],
+      "default": "choose_one",
+      "hint": "Choose one of three relics, take Merchant Urn and Merchant Sigil, or turn extras off. Applies when you start a new run."
+    },
+    {
+      "id": "boss_mastery",
+      "label": "Boss mastery starting coins",
+      "type": "choice",
+      "choices": [
+        "off",
+        "standard",
+        "generous"
+      ],
+      "default": "generous",
+      "hint": "After 3, 9, or 18 boss wins, start with an extra 10, 20, or 30 coins on Standard, or 20, 35, or 50 on Generous. Off stops the payout while boss wins still count."
+    },
+    {
+      "type": "choice",
+      "label": "Deck-fit victory cards and rest-stop card work",
+      "default": "3",
+      "hint": "Set normal deck-fit reward slots and choose Powerful, Standard, or Off for rest upgrades and transforms.",
+      "id": "deck_fit_slots",
+      "choices": [
+        {
+          "value": "0",
+          "label": "0 deck-fit slots · Powerful card work"
+        },
+        {
+          "value": "0_work_standard",
+          "label": "0 deck-fit slots · Standard card work"
+        },
+        {
+          "value": "0_work_off",
+          "label": "0 deck-fit slots · Card work off"
+        },
+        {
+          "value": "1",
+          "label": "1 deck-fit slots · Powerful card work"
+        },
+        {
+          "value": "1_work_standard",
+          "label": "1 deck-fit slots · Standard card work"
+        },
+        {
+          "value": "1_work_off",
+          "label": "1 deck-fit slots · Card work off"
+        },
+        {
+          "value": "2",
+          "label": "2 deck-fit slots · Powerful card work"
+        },
+        {
+          "value": "2_work_standard",
+          "label": "2 deck-fit slots · Standard card work"
+        },
+        {
+          "value": "2_work_off",
+          "label": "2 deck-fit slots · Card work off"
+        },
+        {
+          "value": "3",
+          "label": "3 deck-fit slots · Powerful card work"
+        },
+        {
+          "value": "3_work_standard",
+          "label": "3 deck-fit slots · Standard card work"
+        },
+        {
+          "value": "3_work_off",
+          "label": "3 deck-fit slots · Card work off"
+        }
+      ]
+    },
+    {
+      "id": "workshop",
+      "label": "Workshop routes",
+      "type": "choice",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "one",
+          "label": "One per route choice"
+        },
+        {
+          "value": "two",
+          "label": "Two per route choice"
+        }
+      ],
+      "default": "two",
+      "hint": "Winning a marked solo encounter opens a one-use Workshop service in the next shop."
+    },
+    {
+      "type": "choice",
+      "label": "Tag Workshop routes",
+      "default": "two",
+      "hint": "Mark one or two normal routes. Beat either marked pick to earn one team reward.",
+      "id": "tag_workshop",
+      "choices": [
+        "off",
+        "one",
+        "two"
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Tag Workshop rewards and mystery events",
+      "default": "rich",
+      "hint": "Tune mystery events in Solo and Tag. Rewards include coins, healing, cards, upgrades, transforms, and larger next-duel hands.",
+      "id": "tag_workshop_service",
+      "choices": [
+        {
+          "value": "varied",
+          "label": "Coins and repair on separate routes · Powerful mysteries"
+        },
+        {
+          "value": "varied_mystery_standard",
+          "label": "Coins and repair on separate routes · Standard mysteries"
+        },
+        {
+          "value": "varied_mystery_off",
+          "label": "Coins and repair on separate routes · Mysteries off"
+        },
+        {
+          "value": "coins",
+          "label": "25 team coins · Powerful mysteries"
+        },
+        {
+          "value": "coins_mystery_standard",
+          "label": "25 team coins · Standard mysteries"
+        },
+        {
+          "value": "coins_mystery_off",
+          "label": "25 team coins · Mysteries off"
+        },
+        {
+          "value": "rich",
+          "label": "40 team coins · Powerful mysteries"
+        },
+        {
+          "value": "rich_mystery_standard",
+          "label": "40 team coins · Standard mysteries"
+        },
+        {
+          "value": "rich_mystery_off",
+          "label": "40 team coins · Mysteries off"
+        },
+        {
+          "value": "repair",
+          "label": "Up to 1,500 team LP · Powerful mysteries"
+        },
+        {
+          "value": "repair_mystery_standard",
+          "label": "Up to 1,500 team LP · Standard mysteries"
+        },
+        {
+          "value": "repair_mystery_off",
+          "label": "Up to 1,500 team LP · Mysteries off"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Tag Relay Contract",
+      "default": "round_trip",
+      "hint": "Summon a monster and have your teammate attack with it. Both directions requires each player to do the setup once.",
+      "id": "relay_contract",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "handoff",
+          "label": "One handoff"
+        },
+        {
+          "value": "round_trip",
+          "label": "Both directions"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Tag Relay victory bonus",
+      "default": "50",
+      "hint": "Coins the team gets once when it completes the contract and wins the duel.",
+      "id": "relay_coins",
+      "choices": [
+        "20",
+        "35",
+        "50"
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Rival rematches and elite routes",
+      "default": "on",
+      "hint": "Powerful elites add 2,000 enemy LP and 50 coins. Standard adds 1,000 LP and 30 coins. Both offer a bonus card per player on a win.",
+      "id": "rival_rematches",
+      "choices": [
+        {
+          "value": "on",
+          "label": "Rivals on · Powerful elites"
+        },
+        {
+          "value": "on_elites_standard",
+          "label": "Rivals on · Standard elites"
+        },
+        {
+          "value": "on_elites_off",
+          "label": "Rivals on · Elites off"
+        },
+        {
+          "value": "off",
+          "label": "Rivals off · Powerful elites"
+        },
+        {
+          "value": "off_elites_standard",
+          "label": "Rivals off · Standard elites"
+        },
+        {
+          "value": "off_elites_off",
+          "label": "Rivals off · Elites off"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Rival extra LP",
+      "default": "1000",
+      "hint": "Extra enemy LP when you choose a rematch. Tag rivals boost the enemy team.",
+      "id": "rival_lp",
+      "choices": [
+        "0",
+        "1000",
+        "2000"
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Rival card offer size",
+      "default": "6",
+      "hint": "Set how many cards from the rival deck appear in the extra prize choice.",
+      "id": "rival_cards",
+      "choices": [
+        "3",
+        "6",
+        "all"
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Mastery, rest stops and curse bargains",
+      "default": "generous",
+      "hint": "Powerful and Standard change the rewards and penalties. No bargains keeps paths and normal rest choices available.",
+      "id": "mastery_pace",
+      "choices": [
+        {
+          "value": "generous",
+          "label": "Generous mastery · Powerful paths"
+        },
+        {
+          "value": "generous_paths_standard",
+          "label": "Generous mastery · Standard paths"
+        },
+        {
+          "value": "generous_paths_off",
+          "label": "Generous mastery · Paths off"
+        },
+        {
+          "value": "steady",
+          "label": "Steady mastery · Powerful paths"
+        },
+        {
+          "value": "steady_paths_standard",
+          "label": "Steady mastery · Standard paths"
+        },
+        {
+          "value": "steady_paths_off",
+          "label": "Steady mastery · Paths off"
+        },
+        {
+          "value": "off",
+          "label": "Mastery off · Powerful paths"
+        },
+        {
+          "value": "off_paths_standard",
+          "label": "Mastery off · Standard paths"
+        },
+        {
+          "value": "off_paths_off",
+          "label": "Mastery off · Paths off"
+        },
+        {
+          "value": "generous_paths_powerful_no_bargains",
+          "label": "Generous mastery · Powerful · No bargains"
+        },
+        {
+          "value": "generous_paths_standard_no_bargains",
+          "label": "Generous mastery · Standard · No bargains"
+        },
+        {
+          "value": "steady_paths_powerful_no_bargains",
+          "label": "Steady mastery · Powerful · No bargains"
+        },
+        {
+          "value": "steady_paths_standard_no_bargains",
+          "label": "Steady mastery · Standard · No bargains"
+        },
+        {
+          "value": "off_paths_powerful_no_bargains",
+          "label": "Mastery off · Powerful · No bargains"
+        },
+        {
+          "value": "off_paths_standard_no_bargains",
+          "label": "Mastery off · Standard · No bargains"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Mastery Quick Start",
+      "default": "fast",
+      "hint": "Build a legal opening deck when the duelist unlocks Quick Start. You can still edit it before dueling.",
+      "id": "mastery_quick_start",
+      "choices": [
+        {
+          "value": "fast",
+          "label": "Build deck and skip pack animations"
+        },
+        {
+          "value": "deck",
+          "label": "Build deck only"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Regular starter relic options",
+      "default": "off_24",
+      "hint": "Set the offer size. Character mastery and account clears can each add four options and another regular relic pick.",
+      "id": "mastery_relics",
+      "choices": [
+        {
+          "value": "on",
+          "label": "8 options · mastery on"
+        },
+        {
+          "value": "off",
+          "label": "8 options · mastery off"
+        },
+        {
+          "value": "4",
+          "label": "4 options · mastery on"
+        },
+        {
+          "value": "off_4",
+          "label": "4 options · mastery off"
+        },
+        {
+          "value": "6",
+          "label": "6 options · mastery on"
+        },
+        {
+          "value": "off_6",
+          "label": "6 options · mastery off"
+        },
+        {
+          "value": "12",
+          "label": "12 options · mastery on"
+        },
+        {
+          "value": "off_12",
+          "label": "12 options · mastery off"
+        },
+        {
+          "value": "16",
+          "label": "16 options · mastery on"
+        },
+        {
+          "value": "off_16",
+          "label": "16 options · mastery off"
+        },
+        {
+          "value": "20",
+          "label": "20 options · mastery on"
+        },
+        {
+          "value": "off_20",
+          "label": "20 options · mastery off"
+        },
+        {
+          "value": "24",
+          "label": "24 options · mastery on"
+        },
+        {
+          "value": "off_24",
+          "label": "24 options · mastery off"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Millennium starters, combos and caches",
+      "default": "mixed",
+      "hint": "Powerful adds boss caches and route leads. Standard keeps boss caches. No caches turns off both sources.",
+      "id": "millennium_starters",
+      "choices": [
+        {
+          "value": "mixed",
+          "label": "Separate piece pick · Powerful combos"
+        },
+        {
+          "value": "mixed_combos_standard",
+          "label": "Separate piece pick · Standard combos"
+        },
+        {
+          "value": "mixed_combos_off",
+          "label": "Separate piece pick · Combos off"
+        },
+        {
+          "value": "items",
+          "label": "Millennium only · Powerful combos"
+        },
+        {
+          "value": "items_combos_standard",
+          "label": "Millennium only · Standard combos"
+        },
+        {
+          "value": "items_combos_off",
+          "label": "Millennium only · Combos off"
+        },
+        {
+          "value": "off",
+          "label": "Regular relics only · Powerful combos"
+        },
+        {
+          "value": "off_combos_standard",
+          "label": "Regular relics only · Standard combos"
+        },
+        {
+          "value": "off_combos_off",
+          "label": "Regular relics only · Combos off"
+        },
+        {
+          "value": "mixed_combos_powerful_caches_off",
+          "label": "Separate piece pick · Powerful combos · No caches"
+        },
+        {
+          "value": "mixed_combos_standard_caches_off",
+          "label": "Separate piece pick · Standard combos · No caches"
+        },
+        {
+          "value": "mixed_combos_off_caches_off",
+          "label": "Separate piece pick · Combos off · No caches"
+        },
+        {
+          "value": "items_combos_powerful_caches_off",
+          "label": "Millennium only · Powerful combos · No caches"
+        },
+        {
+          "value": "items_combos_standard_caches_off",
+          "label": "Millennium only · Standard combos · No caches"
+        },
+        {
+          "value": "items_combos_off_caches_off",
+          "label": "Millennium only · Combos off · No caches"
+        },
+        {
+          "value": "off_combos_powerful_caches_off",
+          "label": "Regular relics only · Powerful combos · No caches"
+        },
+        {
+          "value": "off_combos_standard_caches_off",
+          "label": "Regular relics only · Standard combos · No caches"
+        },
+        {
+          "value": "off_combos_off_caches_off",
+          "label": "Regular relics only · Combos off · No caches"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Bonus starting coins",
+      "default": "300",
+      "hint": "Added once to the starting wallet in solo and to the shared wallet in Tag.",
+      "id": "starting_coins",
+      "choices": [
+        "0",
+        "25",
+        "50",
+        "75",
+        "100",
+        "150",
+        "200",
+        "300"
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Bank capacity",
+      "default": "150",
+      "hint": "Coins the Bank holds for the next run. Zero pauses deposits and payouts.",
+      "id": "bank_cap",
+      "choices": [
+        "0",
+        "75",
+        "150",
+        "300"
+      ]
+    },
+    {
+      "type": "choice",
+      "label": "Tag Bank deposit per player",
+      "default": "off",
+      "hint": "Opt in to save this amount for each player from the shared wallet once per run when both leave a shop. Both balances must have room.",
+      "id": "bank_tag",
+      "choices": [
+        "off",
+        "25",
+        "50"
+      ]
+    }
+  ],
+  "variables": [
+    {
+      "id": "workshop_pass",
+      "label": "Workshop pass",
+      "start": 0,
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "updateUrl": "https://github.com/Mattabase/powered-runs"
+}
