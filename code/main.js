@@ -1,4 +1,6 @@
 const EVENT = "powered_relay_attack";
+const relayInstalled = Symbol.for("powered-runs.relay-installed");
+let relayInstall;
 
 async function gameExports() {
   const entry = Array.from(document.scripts).find(script => script.src &&
@@ -23,9 +25,24 @@ export default async function installRelayContracts(api) {
   labelRivalRewards();
   showCharacterMastery(api);
   if (api.options?.relay_contract === "off") return;
-  const [{MobileDuel}, {M, L}] = await gameExports();
-  if (!MobileDuel?.prototype?.onMessage || !M || !L) throw Error("Unsupported Tag duel engine for Relay Contracts.");
-  const original = MobileDuel.prototype.onMessage;
+  relayInstall ??= gameExports()
+    .then(([duel, engine]) => wireRelay(duel.MobileDuel, engine.M, engine.L))
+    .catch(error => {
+      console.warn("Powered Runs: Tag Relay Contracts unavailable on this game build.", error);
+    });
+  await relayInstall;
+}
+
+export function wireRelay(MobileDuel, M, L) {
+  const prototype = MobileDuel?.prototype;
+  if (typeof prototype?.onMessage !== "function" ||
+      !M || !Number.isInteger(L?.MZONE) ||
+      !["MOVE", "ATTACK", "SUMMONING", "SUMMONED", "SPSUMMONING", "SPSUMMONED",
+        "FLIPSUMMONING", "FLIPSUMMONED"].every(key => Number.isInteger(M[key]))) {
+    throw Error("Unsupported Tag duel engine for Relay Contracts.");
+  }
+  const original = prototype.onMessage;
+  if (original[relayInstalled]) return;
   const records = new WeakMap();
   const starts = new Set([M.SUMMONING, M.SPSUMMONING, M.FLIPSUMMONING]);
   const completed = new Set([M.SUMMONED, M.SPSUMMONED, M.FLIPSUMMONED]);
@@ -39,7 +56,7 @@ export default async function installRelayContracts(api) {
     return state;
   };
 
-  MobileDuel.prototype.onMessage = function (message) {
+  function receiveRelayMessage(message) {
     const seat = this.activeSeats?.[0];
     if ((seat !== 0 && seat !== 1) || this.pvp || !Array.isArray(this.events)) {
       return original.call(this, message);
@@ -53,8 +70,12 @@ export default async function installRelayContracts(api) {
         const pending = state.pending.get(from);
         state.field.delete(from);
         state.pending.delete(from);
-        if (to !== null && carried) state.field.set(to, carried);
-        if (to !== null && pending) state.pending.set(to, pending);
+        if (to !== null) {
+          state.field.delete(to);
+          state.pending.delete(to);
+          if (carried) state.field.set(to, carried);
+          if (pending) state.pending.set(to, pending);
+        }
       } else if (to !== null) {
         state.field.delete(to);
         state.pending.delete(to);
@@ -80,7 +101,9 @@ export default async function installRelayContracts(api) {
       }
     }
     return result;
-  };
+  }
+  Object.defineProperty(receiveRelayMessage, relayInstalled, {value: true});
+  prototype.onMessage = receiveRelayMessage;
 }
 
 
