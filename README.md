@@ -28,6 +28,12 @@ Tested on Rogue Duelist 0.2.74 with Complete Collection 3.0.38 in online Tag. Co
 - At Forge rank two, finish collecting your regular rewards and choose one fitting card or **Pass**. In Tag each seat chooses for its own deck. The Forge picker displays what each card has in common with your deck.
 - Merchant rank two grants one free restock per shop, and rank three adds an extra fitting single to shop stock. Rival Hunter rank two can offer scouting intel, and rank three prioritizes a fitting card from the rival's deck.
 
+## Rest Stops in 0.18.2
+
+Choose **Upgrade a monster** or **Transform a spare card**, then use **Show another target** to compare eligible cards. Confirm the preview you want. In Tag, each player confirms or passes on their own card. Either player can cancel while their preview is open. If both pass, the rest stop stays available.
+
+When the host proposes a Curse Bargain, both players see the exact shared coin reward and next-duel LP penalty. The teammate can accept or decline. The team receives the reward once after acceptance.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.
