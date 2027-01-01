@@ -61,82 +61,82 @@
       "description": "Face-up monsters you control gain 400 DEF. Combines with the Scales for extra healing after wins."
     },
     {
-      "name": "Forge",
-      "description": "Improve deck-fit victory rewards. Rank 2 adds an eligible fitting card to ordinary card rewards. Rank 3 also tempers an eligible monster after a boss win. Paid rerolls use the opponent deck.",
       "key": "powered_path_forge",
-      "art": "Polymerization"
+      "art": "Polymerization",
+      "name": "Forge",
+      "description": "Improve deck-fit victory rewards. At rank 2, pick an additional fitting card after ordinary rewards. At rank 3, also temper a monster after a boss win."
     },
     {
-      "name": "Merchant",
-      "description": "Earn more coins on wins and interest on Bank deposits. Choose Merchant again after a boss to strengthen it.",
       "key": "powered_path_merchant",
-      "art": "Pot of Greed"
+      "art": "Pot of Greed",
+      "name": "Merchant",
+      "description": "Earn coins and Bank interest. Rank 2 adds one free restock per shop. Rank 3 also stocks a discounted fitting card when eligible."
     },
     {
-      "name": "Rival Hunter",
-      "description": "Fight tougher rivals for more card choices and bonus coins. Choose Rival Hunter again after a boss to strengthen it.",
       "key": "powered_path_rival",
-      "art": "Monster Reborn"
+      "art": "Monster Reborn",
+      "name": "Rival Hunter",
+      "description": "Fight stronger rivals for coin and card prizes. Rank 2 scouts upcoming opponents after a rival win when the next duel is ordinary. Rank 3 prioritizes fitting cards in the rival prize."
     },
     {
-      "name": "Recover LP",
-      "description": "Recover up to 2,000 LP on Powerful or 1,000 on Standard, up to the current healing limit. In Tag this heals the team once.",
       "key": "powered_rest_heal",
-      "art": "Solemn Wishes"
+      "art": "Solemn Wishes",
+      "name": "Recover LP",
+      "description": "Recover up to 2,000 LP on Powerful or 1,000 on Standard, up to the current healing limit. In Tag this heals the team once."
     },
     {
-      "name": "Refit your deck",
-      "description": "Add one legal card that fits your current deck to your card pool. In Tag, each deck with an eligible match gets one card.",
       "key": "powered_rest_refit",
-      "art": "Card Shuffle"
+      "art": "Card Shuffle",
+      "name": "Refit your deck",
+      "description": "Add one legal card that fits your current deck to your card pool. In Tag, each deck with an eligible match gets one card."
     },
     {
-      "name": "Blood Price",
-      "description": "Gain 90 coins and start the next duel with 1,500 fewer LP. Standard gives 60 coins for 1,000 fewer starting LP.",
       "key": "powered_bargain_blood",
-      "art": "Solemn Judgment"
+      "art": "Solemn Judgment",
+      "name": "Blood Price",
+      "description": "Gain 90 coins and start the next duel with 1,500 fewer LP. Standard gives 60 coins for 1,000 fewer starting LP."
     },
     {
-      "name": "Arm the Rival",
-      "description": "Gain 120 coins and give the next opponent 2,500 extra starting LP. Standard gives 80 coins for 1,800 extra enemy LP.",
       "key": "powered_bargain_rival",
-      "art": "United We Stand"
+      "art": "United We Stand",
+      "name": "Arm the Rival",
+      "description": "Gain 120 coins and give the next opponent 2,500 extra starting LP. Standard gives 80 coins for 1,800 extra enemy LP."
     },
     {
-      "name": "Upgrade a monster",
-      "description": "Give one monster name in your deck +400 ATK and +300 DEF while face-up for the rest of the run. Standard gives +200/+150. In Tag either teammate can use the upgraded name. Review your target before confirming.",
       "key": "powered_rest_upgrade",
-      "art": "Level Up!"
+      "art": "Level Up!",
+      "name": "Upgrade a monster",
+      "description": "Give one monster name in your deck +400 ATK and +300 DEF while face-up for the rest of the run. Standard gives +200/+150. In Tag either teammate can use the upgraded name. Review your target before confirming."
     },
     {
-      "name": "Transform a spare card",
-      "description": "Replace an unused card with a legal, deck-fitting card in the same role. Avoid a card to prioritize it. Review your target before confirming.",
       "key": "powered_rest_transform",
-      "art": "Metamorphosis"
+      "art": "Metamorphosis",
+      "name": "Transform a spare card",
+      "description": "Replace an unused card with a legal, deck-fitting card in the same role. Avoid a card to prioritize it. Review your target before confirming."
     },
     {
-      "name": "Confirm card work",
-      "description": "Accept the previewed change and spend this rest stop.",
       "key": "powered_card_work_confirm",
-      "art": "Polymerization"
+      "art": "Polymerization",
+      "name": "Confirm card work",
+      "description": "Accept the previewed change and spend this rest stop."
     },
     {
-      "name": "Back to rest choices",
-      "description": "Return to the other rest choices without spending this stop.",
       "key": "powered_card_work_cancel",
-      "art": "Reload"
+      "art": "Reload",
+      "name": "Back to rest choices",
+      "description": "Return to the other rest choices without spending this stop."
     },
     {
-      "name": "Take the safe reward",
-      "description": "Take the full event reward. The Alchemist transforms an eligible spare card per deck. The Timekeeper adds opening cards for the next duel.",
       "key": "powered_mystery_safe",
-      "art": "Precious Cards from Beyond"
+      "art": "Precious Cards from Beyond",
+      "name": "Take the safe reward",
+      "description": "Take the full event reward. The Alchemist transforms an eligible spare card per deck. The Timekeeper adds opening cards for the next duel."
     },
     {
-      "name": "Gamble for double",
-      "description": "A 50% chance to double the mystery payout. On a miss, take half the coins, healing, upgrade stats, and opening cards, with no bonus cards or transforms.",
       "key": "powered_mystery_risk",
-      "art": "Dice Jar"
+      "art": "Dice Jar",
+      "name": "Gamble for double",
+      "description": "A 50% chance to double the mystery payout. On a miss, take half the coins, healing, upgrade stats, and opening cards, with no bonus cards or transforms."
     }
   ]
 }

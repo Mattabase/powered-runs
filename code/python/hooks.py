@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -25,6 +25,7 @@ def shop_ahead(run):
 def on_routes(run, rng):
     """Mark one or two non-boss opponents without changing the base rewards."""
     if run.get("history_mode") != "tag":
+        scout.seed([run])
         rival.routes([run], rng)
     mode = mod_events.options().get(MOD_ID, {}).get("workshop", "one")
     count = {"one": 1, "two": 2}.get(mode, 0)
@@ -44,6 +45,9 @@ def on_routes(run, rng):
         elite.preview_solo(run, rewards)
         mystery.preview_solo(run, rewards, expanded=True, extra_events=True)
     if not count or not next_shop:
+        if run.get("history_mode") != "tag":
+            scout.mark([run])
+            scout.label(run, rewards, persist=True)
         return
 
     eligible = [
@@ -61,10 +65,14 @@ def on_routes(run, rng):
         }
     for opponent in chosen:
         rewards[opponent]["label"] += LABEL_SUFFIX
+    scout.mark([run], [int(opponent) for opponent in chosen])
+    scout.label(run, rewards, persist=True)
 
 
 def on_shop_stocked(run, items, rng):
     bank.stock(items)
+    import campaign
+    path_perks.stock(campaign, run, items)
     """Only offer the workshop in a shop where the player has earned access."""
     if not (run.get("mod_vars") or {}).get(WORKSHOP_PASS):
         items[:] = [item for item in items if item.get("id") != WORKSHOP_ITEM]
@@ -87,7 +95,9 @@ def on_cards_installed(game):
     mystery.install(game, choose_rewards=True, expanded_events=True, extra_events=True)
     settlement.install()
     pending_choices.install()
-    forge_rewards.install(game)
+    forge_rewards.install(game, choose_cards=True)
+    scout.install()
+    path_perks.install(game)
 
 
 

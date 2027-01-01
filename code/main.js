@@ -114,12 +114,17 @@ function labelRivalRewards() {
   const observer = new MutationObserver(() => {
     const dialog = document.querySelector("dialog[open]");
     const screen = dialog?.querySelector(".engine-rewards");
-    if (!screen || !Array.from(screen.querySelectorAll(".reward-name"))
-      .some(name => name.textContent.startsWith("Rival prize ·"))) return;
+    if (!screen) return;
+    const names = Array.from(screen.querySelectorAll(".reward-name"), name => name.textContent);
+    const forge = names.some(name => name.startsWith("Forge choice ·"));
+    if (!forge && !names.some(name => name.startsWith("Rival prize ·"))) return;
     const title = dialog.querySelector("h2");
-    if (title && /deck choice/i.test(title.textContent)) title.textContent = "Choose a rival card";
+    if (title && /deck choice/i.test(title.textContent)) title.textContent = forge ? "Choose a fitting card or pass" : "Choose a rival card";
     for (const button of screen.querySelectorAll("[data-reward-view]")) {
       if (button.textContent === "View Deck") button.textContent = "View Card";
+    }
+    if (forge) {
+      for (const button of screen.querySelectorAll("[data-reward-reroll]")) button.hidden = true;
     }
   });
   const modal = document.querySelector("#modal");

@@ -66,7 +66,8 @@ for mode in ("solo", "tag"):
 
 print("Solo interrupted deposit/claim recovery, replay handling, and Solo/Tag coin scorecards passed.")
 
-from mods.m_powered_runs import card_work, mystery, paths, rest, rival
+import reward_slots
+from mods.m_powered_runs import card_work, forge_rewards, paths, rest, rival
 
 cfg.update(mastery_pace="generous", deck_fit_slots="3", rival_rematches="on",
            tag_workshop="off", tag_workshop_service="rich_mystery_off")
@@ -84,8 +85,11 @@ for rank, index, count in ((1, 0, 1), (2, 0, 2), (3, 2, 3)):
     solo.update(stage="duel", opponent=solo["routes"][0],
                 duel={"id":f"forge-{rank}","round":index,"enemy_deck":[support,other]})
     campaign.finish_duel(solo, {"protocol":1,"id":f"forge-{rank}","winner":0,"lp":8000}, Random(11))
+    if solo.get(forge_rewards.PENDING):
+        reward_slots.accept(solo)
+        reward_slots.accept(solo, 0)
     assert len(solo["last_reward_cards"]) == count, (rank, solo["last_reward_cards"])
-    assert len(solo["reward_slots"]["indices"]) == count
+    assert not solo["reward_slots"].get("pending") or len(solo["reward_slots"]["indices"]) == count
     assert bool(solo.get(card_work.UPGRADES)) == (rank == 3)
 
 profile = storage.profile()
@@ -133,6 +137,10 @@ for rank, index, count in ((2, 0, 2), (3, 2, 3)):
         run.update(stage="duel", opponent=run["routes"][min(seat,len(run["routes"])-1)],
                    duel={"id":f"forge-tag-{seat}","round":index,"enemy_deck":[support,other]})
     team.finish(0, 8000, [])
+    for seat, run in enumerate(team.players):
+        if run.get(forge_rewards.PENDING):
+            team.apply(seat, "reward-accept", None)
+            team.apply(seat, "reward-accept", 0)
     assert all(len(run["last_reward_cards"]) == count for run in team.players)
     if rank == 3:
         first, second = (set(run.get(card_work.UPGRADES, ())) for run in team.players)

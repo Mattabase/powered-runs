@@ -5,8 +5,9 @@ from pathlib import Path
 
 
 def native_choice_pending(players):
-    return any((offer := (run.get("reward_slots") or {})).get("kind") == "deck"
-               and offer.get("pending") for run in players)
+    return any(run.get("powered_forge_choices") or
+               ((offer := (run.get("reward_slots") or {})).get("kind") == "deck" and offer.get("pending"))
+               for run in players)
 
 
 def install():

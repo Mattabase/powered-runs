@@ -2,9 +2,9 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "game": "0.2.74",
-  "description": "Work in progress. Bank receipts, clearer rewards, safer reward choices, and new ranked Forge perks.",
+  "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
     {
       "default": "30",
@@ -58,11 +58,11 @@
       "hint": "After 3, 9, or 18 boss wins, start with an extra 10, 20, or 30 coins on Standard, or 20, 35, or 50 on Generous. Off stops the payout while boss wins still count."
     },
     {
-      "type": "choice",
-      "label": "Deck-fit victory cards and rest-stop card work",
-      "default": "3",
-      "hint": "Set normal deck-fit reward slots and choose Powerful, Standard, or Off for rest upgrades and transforms.",
       "id": "deck_fit_slots",
+      "hint": "Set normal deck-fit reward slots and choose Powerful, Standard, or Off for rest upgrades and transforms.",
+      "default": "3",
+      "label": "Deck-fit victory cards and rest-stop card work",
+      "type": "choice",
       "choices": [
         {
           "value": "0",
@@ -136,11 +136,11 @@
       "hint": "Winning a marked solo encounter opens a one-use Workshop service in the next shop."
     },
     {
-      "type": "choice",
-      "label": "Tag Workshop routes",
-      "default": "two",
-      "hint": "Mark one or two normal routes. Beat either marked pick to earn one team reward.",
       "id": "tag_workshop",
+      "hint": "Mark one or two normal routes. Beat either marked pick to earn one team reward.",
+      "default": "two",
+      "label": "Tag Workshop routes",
+      "type": "choice",
       "choices": [
         "off",
         "one",
@@ -148,11 +148,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Tag Workshop rewards and mystery events",
-      "default": "rich",
-      "hint": "Tune mystery events in Solo and Tag. Rewards include coins, healing, cards, upgrades, transforms, and larger next-duel hands.",
       "id": "tag_workshop_service",
+      "hint": "Tune mystery events in Solo and Tag. Rewards include coins, healing, cards, upgrades, transforms, and larger next-duel hands.",
+      "default": "rich",
+      "label": "Tag Workshop rewards and mystery events",
+      "type": "choice",
       "choices": [
         {
           "value": "varied",
@@ -205,11 +205,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Tag Relay Contract",
-      "default": "round_trip",
-      "hint": "Summon a monster and have your teammate attack with it. Both directions requires each player to do the setup once.",
       "id": "relay_contract",
+      "hint": "Summon a monster and have your teammate attack with it. Both directions requires each player to do the setup once.",
+      "default": "round_trip",
+      "label": "Tag Relay Contract",
+      "type": "choice",
       "choices": [
         {
           "value": "off",
@@ -226,11 +226,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Tag Relay victory bonus",
-      "default": "50",
-      "hint": "Coins the team gets once when it completes the contract and wins the duel.",
       "id": "relay_coins",
+      "hint": "Coins the team gets once when it completes the contract and wins the duel.",
+      "default": "50",
+      "label": "Tag Relay victory bonus",
+      "type": "choice",
       "choices": [
         "20",
         "35",
@@ -238,11 +238,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Rival rematches and elite routes",
-      "default": "on",
-      "hint": "Powerful elites add 2,000 enemy LP and 50 coins. Standard adds 1,000 LP and 30 coins. Both offer a bonus card per player on a win.",
       "id": "rival_rematches",
+      "hint": "Powerful elites add 2,000 enemy LP. Standard adds 1,000. Varied adds 1,000 and a disclosed opening-hand penalty.",
+      "default": "on",
+      "label": "Rival rematches and elite routes",
+      "type": "choice",
       "choices": [
         {
           "value": "on",
@@ -267,15 +267,23 @@
         {
           "value": "off_elites_off",
           "label": "Rivals off · Elites off"
+        },
+        {
+          "value": "on_elites_varied",
+          "label": "Rivals on · Varied elites"
+        },
+        {
+          "value": "off_elites_varied",
+          "label": "Rivals off · Varied elites"
         }
       ]
     },
     {
-      "type": "choice",
-      "label": "Rival extra LP",
-      "default": "1000",
-      "hint": "Extra enemy LP when you choose a rematch. Tag rivals boost the enemy team.",
       "id": "rival_lp",
+      "hint": "Extra enemy LP when you choose a rematch. Tag rivals boost the enemy team.",
+      "default": "1000",
+      "label": "Rival extra LP",
+      "type": "choice",
       "choices": [
         "0",
         "1000",
@@ -283,11 +291,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Rival card offer size",
-      "default": "6",
-      "hint": "Set how many cards from the rival deck appear in the extra prize choice.",
       "id": "rival_cards",
+      "hint": "Set how many cards from the rival deck appear in the extra prize choice.",
+      "default": "6",
+      "label": "Rival card offer size",
+      "type": "choice",
       "choices": [
         "3",
         "6",
@@ -295,11 +303,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Mastery, rest stops and curse bargains",
-      "default": "generous",
-      "hint": "Powerful and Standard change the rewards and penalties. No bargains keeps paths and normal rest choices available.",
       "id": "mastery_pace",
+      "hint": "Powerful and Standard change the rewards and penalties. No bargains keeps paths and normal rest choices available.",
+      "default": "generous",
+      "label": "Mastery, rest stops and curse bargains",
+      "type": "choice",
       "choices": [
         {
           "value": "generous",
@@ -364,11 +372,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Mastery Quick Start",
-      "default": "fast",
-      "hint": "Build a legal opening deck when the duelist unlocks Quick Start. You can still edit it before dueling.",
       "id": "mastery_quick_start",
+      "hint": "Build a legal opening deck when the duelist unlocks Quick Start. You can still edit it before dueling.",
+      "default": "fast",
+      "label": "Mastery Quick Start",
+      "type": "choice",
       "choices": [
         {
           "value": "fast",
@@ -385,11 +393,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Regular starter relic options",
-      "default": "off_24",
-      "hint": "Set the offer size. Character mastery and account clears can each add four options and another regular relic pick.",
       "id": "mastery_relics",
+      "hint": "Set the offer size. Character mastery and account clears can each add four options and another regular relic pick.",
+      "default": "off_24",
+      "label": "Regular starter relic options",
+      "type": "choice",
       "choices": [
         {
           "value": "on",
@@ -450,11 +458,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Millennium starters, combos and caches",
-      "default": "mixed",
-      "hint": "Powerful adds boss caches and route leads. Standard keeps boss caches. No caches turns off both sources.",
       "id": "millennium_starters",
+      "hint": "Powerful adds boss caches and route leads. Standard keeps boss caches. No caches turns off both sources.",
+      "default": "mixed",
+      "label": "Millennium starters, combos and caches",
+      "type": "choice",
       "choices": [
         {
           "value": "mixed",
@@ -531,11 +539,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Bonus starting coins",
-      "default": "300",
-      "hint": "Added once to the starting wallet in solo and to the shared wallet in Tag.",
       "id": "starting_coins",
+      "hint": "Added once to the starting wallet in solo and to the shared wallet in Tag.",
+      "default": "300",
+      "label": "Bonus starting coins",
+      "type": "choice",
       "choices": [
         "0",
         "25",
@@ -548,11 +556,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Bank capacity",
-      "default": "150",
-      "hint": "Coins the Bank holds for the next run. Zero pauses deposits and payouts.",
       "id": "bank_cap",
+      "hint": "Coins the Bank holds for the next run. Zero pauses deposits and payouts.",
+      "default": "150",
+      "label": "Bank capacity",
+      "type": "choice",
       "choices": [
         "0",
         "75",
@@ -561,11 +569,11 @@
       ]
     },
     {
-      "type": "choice",
-      "label": "Tag Bank deposit per player",
-      "default": "off",
-      "hint": "Opt in to save this amount for each player from the shared wallet once per run when both leave a shop. Both balances must have room.",
       "id": "bank_tag",
+      "hint": "Opt in to save this amount for each player from the shared wallet once per run when both leave a shop. Both balances must have room.",
+      "default": "off",
+      "label": "Tag Bank deposit per player",
+      "type": "choice",
       "choices": [
         "off",
         "25",

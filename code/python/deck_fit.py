@@ -40,25 +40,40 @@ def reward_source_cards(source):
                 yield from (card for card in (entry.get(zone) or ()) if type(card) is int)
 
 
+def _selected_cards(run, end, game):
+    pool = run["pool"]
+    return [
+        pool[index] for index in run.get("selected", ())
+        if 0 <= index < end and pool[index] in game.BY_ID
+    ]
+
+
+def _archetypes(card, affinity):
+    return {tag for tag in affinity.card_weight_tags(card, raw=True) if tag.startswith("set:")}
+
+
+def fit_reason(run, card_id, game):
+    import relic_affinity
+
+    selected = _selected_cards(run, len(run["pool"]), game)
+    if relic_affinity.canonical_id(card_id) in relic_affinity.related_ids(selected):
+        return "Named support"
+    themes = _archetypes(game.BY_ID[card_id], relic_affinity)
+    if themes and any(themes & _archetypes(game.BY_ID[card], relic_affinity) for card in selected):
+        return "Shared archetype"
+    return "Deck match"
+
+
 def _ranked_cards(run, source, start, game):
     import approved_relics
     import relic_affinity
 
     pool = run["pool"]
-    selected = run.get("selected", ())
-    deck = Counter(
-        pool[index]
-        for index in selected
-        if 0 <= index < start and pool[index] in game.BY_ID
-    )
+    deck = Counter(_selected_cards(run, start, game))
     nearby = relic_affinity.related_ids(deck)
 
     def archetypes(card_id):
-        return {
-            tag
-            for tag in relic_affinity.card_weight_tags(game.BY_ID[card_id], raw=True)
-            if tag.startswith("set:")
-        }
+        return _archetypes(game.BY_ID[card_id], relic_affinity)
 
     themes = Counter()
     for card_id, copies in deck.items():
