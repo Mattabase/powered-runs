@@ -17,6 +17,7 @@ UPGRADES = "powered_card_upgrades"
 
 def enable():
     import passives
+    import mod_events
     from functools import wraps
     from tag_campaign import TagCampaign
 
@@ -26,6 +27,7 @@ def enable():
     _installed = True
     original_script = passives.script
     original_prepare = TagCampaign.prepare
+    original_reward = mod_events.reward
 
     @wraps(original_script)
     def script(run, *args, **kwargs):
@@ -39,6 +41,28 @@ def enable():
             room.duel["passives"] += _upgrade_lua(room.players)
         return result
 
+    @wraps(original_reward)
+    def reward(run, value, rng=None):
+        if (value or {}).get("ref") != "menu:powered-runs:workshop:1":
+            return original_reward(run, value, rng)
+        if not run or run.get("stage") != "shop" or run.get("history_mode") == "tag":
+            raise ValueError("Workshop salvage is only available at a solo shop.")
+        try:
+            picked = [int(index) for index in (value or {}).get("cards", ())]
+        except (TypeError, ValueError):
+            raise ValueError("Choose one spare card.") from None
+        if len(picked) != 1 or not 0 <= picked[0] < len(run["pool"]):
+            raise ValueError("Choose one spare card.")
+        index = picked[0]
+        if index in protected_indexes(run):
+            raise ValueError("Cards in decks, protected cards and unresolved victory rewards cannot be salvaged.")
+        changes = _salvage_references(run, index)
+        result = original_reward(run, value, rng)
+        if result.get("traded"):
+            run.update(changes)
+        return result
+
+    mod_events.reward = reward
     passives.script = script
     TagCampaign.prepare = prepare
 
@@ -128,18 +152,65 @@ def _upgrade(run, game, mode, blocked):
     return None
 
 
-def _transform(run, game, candidates, mode, blocked_indexes=()):
-    selected = set(run["selected"])
-    protected = set(run.get("guaranteed", ())) | {run.get("golden_card")}
+def protected_indexes(run):
+    """Pool copies that card work and Workshop salvage must never consume."""
+    pool = run.get("pool") or []
+    protected = set(run.get("selected") or ())
+    for slot in run.get("deck_slots") or ():
+        for pair in slot or ():
+            if isinstance(pair, (list, tuple)) and len(pair) == 2 and type(pair[0]) is int:
+                protected.add(pair[0])
+    protected.update(int(index) for index in (run.get("card_mods") or {}) if str(index).isdigit())
+    reward = run.get("reward_slots") or {}
+    if reward.get("pending"):
+        protected.update(reward.get("indices") or ())
+    names = set(run.get("guaranteed") or ()) | set(run.get("golden_cards") or ())
+    names.add(run.get("golden_card"))
     marks = run.get("card_marks") or {}
-    modified = run.get("card_mods") or {}
     legacy = run.get("faulty") or {}
+    for index, card in enumerate(pool):
+        if card in names or str(card) in legacy or card in legacy or marks.get(str(card), marks.get(card)) in (1, "1"):
+            protected.add(index)
+    return protected
+
+
+def _salvage_references(run, index):
+    """Validate and remap saved deck and unresolved reward references before native removal."""
+    pool = run["pool"]
+    changes = {}
+    if "deck_slots" in run:
+        import deck_slots
+
+        slots = deck_slots.clean(run, run["deck_slots"])
+        changes["deck_slots"] = [
+            [[old - int(old > index), card] for old, card in slot] if slot is not None else None
+            for slot in slots
+        ]
+    reward = run.get("reward_slots") or {}
+    if reward.get("pending") and "indices" in reward:
+        indices = reward["indices"]
+        cards = run.get("last_reward_cards") or []
+        if len(indices) != len(cards) or any(
+            type(old) is not int or not 0 <= old < len(pool) or pool[old] != card or old == index
+            for old, card in zip(indices, cards)
+        ):
+            raise ValueError("Resolve or repair the victory rewards before salvaging cards.")
+        changes["reward_slots"] = {**reward, "indices": [old - int(old > index) for old in indices]}
+    if "new_cards_from" in run:
+        boundary = run["new_cards_from"]
+        if type(boundary) is not int or not 0 <= boundary <= len(pool):
+            raise ValueError("Invalid collection boundary.")
+        changes["new_cards_from"] = boundary - int(index < boundary)
+    return changes
+
+
+def _transform(run, game, candidates, mode, blocked_indexes=()):
+    protected = protected_indexes(run) | set(blocked_indexes)
+    marks = run.get("card_marks") or {}
     spare = [
         index for index, card in enumerate(run["pool"])
-        if index not in selected and index not in blocked_indexes and card in game.BY_ID and card not in protected
+        if index not in protected and card in game.BY_ID
         and not (_type(game.BY_ID[card]) & 0x4000)
-        and str(index) not in modified and str(card) not in legacy
-        and marks.get(str(card), 0) <= 0
     ]
     spare.sort(key=lambda index: marks.get(str(run["pool"][index]), 0))
     if not spare:
@@ -202,4 +273,8 @@ def apply(run, key, change):
     if key == UPGRADE:
         run.setdefault(UPGRADES, {})[str(change["from"])] = [change["atk"], change["def"]]
     else:
-        run["pool"][change["index"]] = change["to"]
+        index = change["index"]
+        if (not 0 <= index < len(run["pool"]) or run["pool"][index] != change["from"]
+                or index in protected_indexes(run)):
+            raise ValueError("This card is no longer an eligible spare.")
+        run["pool"][index] = change["to"]

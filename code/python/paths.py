@@ -64,6 +64,11 @@ def _clear(run):
         run["relic_picks"] = 0
 
 
+def require_idle_trade(room):
+    if room.trade["status"] != "idle":
+        raise ValueError("Finish the card trade before continuing.")
+
+
 def install(game):
     import choice_relics
     import content
@@ -136,6 +141,7 @@ def install(game):
             return original_tag_action(room, seat, action, value)
         if room.phase not in ("draft", "shop"):
             raise ValueError("Choose a progression path before the next duel.")
+        require_idle_trade(room)
         run = room.players[seat]
         choose(run, value)
         other = room.players[1 - seat]
