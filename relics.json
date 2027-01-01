@@ -193,6 +193,24 @@
       "description": "Decline the materials sale. The team takes the ordinary coin amount and keeps all cards unchanged."
     },
     {
+      "key": "powered_quick_standard",
+      "art": "Reload",
+      "name": "Standard opening deck",
+      "description": "Use the legal deck built by the game's usual starter selection."
+    },
+    {
+      "key": "powered_quick_signature",
+      "art": "Level Up!",
+      "name": "Signature opening deck",
+      "description": "Prefer up to two owned supports for your signature cards. Your card pool stays the same."
+    },
+    {
+      "key": "powered_quick_toolbox",
+      "art": "Precious Cards from Beyond",
+      "name": "Toolbox opening deck",
+      "description": "Swap up to two duplicates for different owned cards in the same roles."
+    },
+    {
       "key": "powered_mystery_safe",
       "art": "Precious Cards from Beyond",
       "name": "Take the safe reward",

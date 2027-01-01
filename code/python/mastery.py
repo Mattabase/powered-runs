@@ -12,6 +12,12 @@ ACCOUNT_PACE = {"generous": (1, 3), "steady": (2, 5)}
 REGULAR_TITLE = "Choose an extra starting relic"
 ITEM_TITLE = "Choose a Millennium Piece"
 PENDING_ITEM = "powered_pending_millennium"
+QUICK_TITLE = "Choose a mastery opening deck"
+QUICK_CHOICES = {
+    "powered_quick_standard": "standard",
+    "powered_quick_signature": "signature",
+    "powered_quick_toolbox": "toolbox",
+}
 ITEMS = (
     "powered_millennium_puzzle",
     "powered_millennium_rod",
@@ -216,6 +222,30 @@ def _toolbox_deck(game, run):
     return changes
 
 
+def _queue_opening_style(run):
+    mastery = run.get(RUN_KEY) or {}
+    if mastery.get("opening_pending") and not run.get("relic_offer"):
+        run["relic_offer"] = {"title": QUICK_TITLE, "options": list(QUICK_CHOICES), "rerolls_left": 0}
+        run["relic_picks"] = 1
+
+
+def _opening_style(game, run, key):
+    mastery = run.get(RUN_KEY) or {}
+    offer = run.get("relic_offer") or {}
+    if not mastery.get("opening_pending") or offer.get("title") != QUICK_TITLE or key not in offer.get("options", ()):
+        raise ValueError("That mastery opening choice is no longer available.")
+    style = QUICK_CHOICES[key]
+    if style == "signature":
+        mastery["signature_support"] = _signature_deck(game, run)
+    elif style == "toolbox":
+        mastery["toolbox_swaps"] = _toolbox_deck(game, run)
+    mastery["opening_style"] = style
+    mastery.pop("opening_pending")
+    run["relic_offer"] = None
+    run["relic_picks"] = 0
+    return key
+
+
 def _start(game, run, rng=random):
     import content
     import mod_events
@@ -269,6 +299,9 @@ def _start(game, run, rng=random):
         run[RUN_KEY]["signature_support"] = _signature_deck(game, run)
     elif mode == "toolbox":
         run[RUN_KEY]["toolbox_swaps"] = _toolbox_deck(game, run)
+    elif mode == "choose_style":
+        run[RUN_KEY]["opening_pending"] = True
+        _queue_opening_style(run)
     if mode == "fast":
         # Packs are already dealt into the pool. This list drives the opening
         # animation, while pack_ids stays available to the reward system.
@@ -279,6 +312,7 @@ def install(game):
     import character_progression
     import choice_relics
     import mod_hooks
+    import random_cards
     import storage
 
     previous_start = mod_hooks.run_started
@@ -289,9 +323,12 @@ def install(game):
     previous_choose = choice_relics.choose_relic
     previous_gained = choice_relics.relic_gained
     previous_redraw = choice_relics.redraw_offer
+    previous_random = random_cards.relic_allowed
 
     @wraps(previous_choose)
     def choose(run, key, rng=random):
+        if key in QUICK_CHOICES:
+            return _opening_style(game, run, key)
         offer = run.get("relic_offer") or {}
         result = previous_choose(run, key, rng)
         if offer.get("powered_starter") and offer.get("title") == REGULAR_TITLE:
@@ -300,6 +337,7 @@ def install(game):
             run["relic_picks"] = 0
             if run.pop(PENDING_ITEM, False):
                 _millennium_offer(run)
+        _queue_opening_style(run)
         return result
 
     def refresh(run, rng):
@@ -312,10 +350,13 @@ def install(game):
             run["relic_picks"] = 0
             if run.pop(PENDING_ITEM, False):
                 _millennium_offer(run)
+            _queue_opening_style(run)
         return True
 
     @wraps(previous_gained)
     def gained(run, key, rng=random):
+        if key in QUICK_CHOICES:
+            return
         if not refresh(run, rng):
             return previous_gained(run, key, rng)
 
@@ -349,6 +390,10 @@ def install(game):
             merged[PROFILE_KEY] = existing
         return merged
 
+    @wraps(previous_random)
+    def random_relic(run, key):
+        return key not in QUICK_CHOICES and previous_random(run, key)
+
     start._powered_mastery = True
     mod_hooks.run_started = start
     choice_relics.choose_relic = choose
@@ -356,3 +401,4 @@ def install(game):
     choice_relics.redraw_offer = redraw
     character_progression.duel = duel
     storage.merge_room_profile = merge
+    random_cards.relic_allowed = random_relic

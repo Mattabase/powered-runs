@@ -540,3 +540,43 @@ def test_forge_rechecks_after_paid_reroll():
 
 
 test_forge_rechecks_after_paid_reroll()
+
+def test_mastery_opening_choice():
+    profile = storage.profile()
+    config = mod_events.options()["powered-runs"]
+    defaults = dict(config)
+    try:
+        mastered = copy.deepcopy(profile)
+        mastered[mastery.PROFILE_KEY] = {mastery._key(seat): {"opening-unlock": 2} for seat in (0, 1)}
+        storage.write(storage.ROOT / "profile.json", mastered)
+        config.update(mastery_quick_start="choose_style", starting_relics="choose_one",
+                      millennium_starters="mixed", mastery_pace="generous_paths_off")
+        solo = game.new_run(0, random.Random(152))
+        assert solo["relic_offer"]["title"] == mastery.REGULAR_TITLE
+        choice_relics.choose_relic(solo, solo["relic_offer"]["options"][0])
+        assert solo["relic_offer"]["title"] == mastery.ITEM_TITLE
+        choice_relics.choose_relic(solo, solo["relic_offer"]["options"][0])
+        assert solo["relic_offer"]["title"] == mastery.QUICK_TITLE
+        relics = solo["artifacts"][:]
+        pool = solo["pool"][:]
+        choice_relics.choose_relic(solo, "powered_quick_signature")
+        assert solo[mastery.RUN_KEY]["opening_style"] == "signature"
+        assert solo["artifacts"] == relics and solo["pool"] == pool and game.validate(solo) is None
+
+        config.update(starting_relics="off", millennium_starters="off")
+        room = TagCampaign([0, 1], [mastered, mastered], seed=155)
+        assert all(player["relic_offer"]["title"] == mastery.QUICK_TITLE for player in room.players)
+        room.apply(0, "relic-pick", "powered_quick_signature")
+        room = TagCampaign.restore(room.checkpoint())
+        assert "powered_quick_signature" in room.players[1]["relic_offer"]["options"]
+        room.apply(1, "relic-pick", "powered_quick_toolbox")
+        assert [player[mastery.RUN_KEY]["opening_style"] for player in room.players] == ["signature", "toolbox"]
+        assert all(not player["relic_offer"] and game.validate(player) is None for player in room.players)
+    finally:
+        config.clear()
+        config.update(defaults)
+        storage.write(storage.ROOT / "profile.json", profile)
+    print("PASS mastery style follows starter relic and Millennium picks and each Tag seat can choose independently after restore")
+
+
+test_mastery_opening_choice()

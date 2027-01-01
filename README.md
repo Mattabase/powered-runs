@@ -62,6 +62,12 @@ At Forge rank two, take your ordinary victory rewards first. The free Forge pick
 
 Both Tag players need the same enabled mod versions and options. A partner without Powered Runs sees Rogue Duelist's mod-mismatch prompt before the run starts. To play without the mod, both players can disable it and restart with the same enabled list.
 
+## Campaign scouting and mastery choices in 0.20.1
+
+A scouting route can name two opponents for the first ordinary draft after an upcoming boss. Win the scouting encounter and clear the boss. The boss keeps its normal route. When both announced opponents are still eligible, one can offer onward intel and the other can carry Workshop access if that service is enabled. The route labels show which consequence follows each win.
+
+The **Choose an opening deck style per run** setting gives Quick Start duelists a choice of Standard, Signature, or Toolbox after their starting relic and Millennium choices. Tag players choose independently for their own decks. Each style uses cards already in the collection.
+
 ## Release maintenance
 
 The source tree is directly installable when zipped. Keep `mod.json` at the root of the archive, keep its `id` as `powered-runs`, and set its `version` to match the GitHub release tag without the leading `v`. Attach one installable ZIP to the release and mark it **Latest**. The game reads the tag and ZIP from the GitHub latest-release endpoint. Keep the work-in-progress label in the title while development continues.

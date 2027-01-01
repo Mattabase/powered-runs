@@ -263,6 +263,11 @@ function labelRivalRewards() {
   // card is revealed, without changing any of its button actions.
   const observer = new MutationObserver(() => {
     const dialog = document.querySelector("dialog[open]");
+    if (dialog?.querySelector("h2")?.textContent === "Choose a mastery opening deck") {
+      const prompt = dialog.querySelector(".relic-offer p");
+      const text = "Choose a starting deck style. You can still edit the deck before dueling.";
+      if (prompt && prompt.textContent !== text) prompt.textContent = text;
+    }
     const screen = dialog?.querySelector(".engine-rewards");
     if (!screen) {
       const cardRewards = dialog?.querySelector(".reward-screen");
