@@ -54,7 +54,7 @@ def _queue(run, team=None):
             run[STATE]["pending"] = False
             _clear(run)
         return
-    if run.get("relic_offer"):
+    if run.get("relic_offer") or (run.get(STATE) or {}).get("preview"):
         return
     players = team or [run]
     if pending_choices.native_choice_pending(players):
@@ -86,35 +86,95 @@ def _heal(run, amount=None):
     return min(int(amount * ar.heal_scale(run)), max(0, cap - run["lp"]))
 
 
-def _settle(run, key, team):
+def _targets(team, preview, seat, game):
+    blocked = {code for player in team for code in (player.get(card_work.UPGRADES) or {})}
+    if preview["key"] == card_work.UPGRADE:
+        blocked.update(str(plan["from"]) for index, plan in enumerate(preview["plans"]) if index != seat and plan)
+    return list(card_work.targets(team[seat], preview["key"], game, blocked))
+
+
+def _show_targets(team, preview, game):
+    for seat, player in enumerate(team):
+        if preview["ready"][seat]:
+            _clear(player)
+            continue
+        plans = _targets(team, preview, seat, game)
+        change = preview["plans"][seat]
+        options = [card_work.CONFIRM] if change in plans else []
+        if plans and (len(plans) > 1 or not options):
+            options.append(card_work.NEXT)
+        options.extend((card_work.PASS, card_work.CANCEL))
+        card_work.preview(player, change, options, game)
+
+
+def _start_targets(team, service, game):
+    preview = {"key": service, "plans": card_work.team_plans(team, service, game), "ready": [False] * len(team)}
+    team[0][STATE]["preview"] = preview
+    _show_targets(team, preview, game)
+
+
+def _choose_target(team, seat, key, game):
+    run = team[0]
+    preview = run[STATE]["preview"]
+    if key == card_work.NEXT:
+        plans = _targets(team, preview, seat, game)
+        current = preview["plans"][seat]
+        if plans:
+            index = (plans.index(current) + 1) % len(plans) if current in plans else 0
+            preview["plans"][seat] = plans[index]
+    elif key == card_work.PASS:
+        preview["plans"][seat] = None
+        preview["ready"][seat] = True
+    else:
+        change = preview["plans"][seat]
+        if change in _targets(team, preview, seat, game):
+            preview["ready"][seat] = True
+
+    if not all(preview["ready"]):
+        _show_targets(team, preview, game)
+        return
+    for index, change in enumerate(preview["plans"]):
+        if change and change not in _targets(team, preview, index, game):
+            _start_targets(team, preview["key"], game)
+            return
+
+    run[STATE].pop("preview", None)
+    if not any(preview["plans"]):
+        for player in team:
+            _clear(player)
+        _queue(run, team)
+        return
+    for player, change in zip(team, preview["plans"]):
+        if change:
+            card_work.apply(player, preview["key"], change)
+        player[STATE] = {**run[STATE], "pending": False, "choice": preview["key"], "card_work": change}
+        _clear(player)
+
+
+def _settle(run, key, team, seat=0):
     import campaign
 
-    offer = run.get("relic_offer") or {}
+    player = team[seat]
+    offer = player.get("relic_offer") or {}
     if not _pending(run) or not _is_rest(offer) or key not in offer.get("options", ()):
         raise ValueError("This rest stop choice has already closed.")
     if key == card_work.CANCEL:
         run[STATE].pop("preview", None)
-        _clear(run)
+        for member in team:
+            _clear(member)
         _queue(run, team)
         return
-    if key in card_work.SERVICES or key == card_work.CONFIRM:
-        current = run[STATE].get("preview") or {}
-        service = current.get("key") if key == card_work.CONFIRM else key
-        plans = card_work.team_plans(team, service, campaign)
-        if not any(plans):
-            run[STATE].pop("preview", None)
-            _clear(run)
-            _queue(run, team)
+    if key in card_work.SERVICES:
+        _start_targets(team, key, campaign)
+        return
+    if key in card_work.CHOICES:
+        preview = run[STATE].get("preview") or {}
+        if "ready" not in preview:
+            _start_targets(team, preview.get("key"), campaign)
             return
-        if key != card_work.CONFIRM or plans != current.get("plans"):
-            card_work.preview(run, service, plans, team, campaign)
-            return
-        run[STATE].pop("preview", None)
-        for player, change in zip(team, plans):
-            if change:
-                card_work.apply(player, service, change)
-            player[STATE] = {**run[STATE], "pending": False, "choice": service, "card_work": change}
-    elif key in bargains.CHOICES:
+        _choose_target(team, seat, key, campaign)
+        return
+    if key in bargains.CHOICES:
         paid = bargains.accept(team, key)
         for player in team:
             player[STATE] = {**run[STATE], "pending": False, "choice": key, "coins": paid}
@@ -203,10 +263,10 @@ def install():
     @wraps(original_apply)
     def action(room, seat, name, value):
         if name == "relic-pick" and value in CHOICES + bargains.CHOICES + card_work.CHOICES:
-            if seat != 0 or room.phase != "shop":
+            if room.phase != "shop" or (seat != 0 and value not in (card_work.CONFIRM, card_work.CANCEL, card_work.NEXT, card_work.PASS)):
                 raise ValueError("The host confirms the team's rest stop choice.")
             paths.require_idle_trade(room)
-            _settle(room.players[0], value, room.players)
+            _settle(room.players[0], value, room.players, seat)
             room.shared["lp"] = room.players[0]["lp"]
             room.shared["gold"] = room.players[0]["gold"]
             room.sync()

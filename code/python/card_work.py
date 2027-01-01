@@ -8,8 +8,10 @@ UPGRADE = "powered_rest_upgrade"
 TRANSFORM = "powered_rest_transform"
 CONFIRM = "powered_card_work_confirm"
 CANCEL = "powered_card_work_cancel"
+NEXT = "powered_card_work_next"
+PASS = "powered_card_work_pass"
 SERVICES = (UPGRADE, TRANSFORM)
-CHOICES = (*SERVICES, CONFIRM, CANCEL)
+CHOICES = (*SERVICES, CONFIRM, CANCEL, NEXT, PASS)
 PREVIEW = "Confirm card work"
 _installed = False
 UPGRADES = "powered_card_upgrades"
@@ -137,19 +139,20 @@ def _role(game, card_id):
     return card_type & 7, game.is_extra(card_id), card_type & mechanics
 
 
-def _upgrade(run, game, mode, blocked):
+def _upgrades(run, game, mode, blocked):
     marks = run.get("card_marks") or {}
     targets = [index for index in run["selected"] if 0 <= index < len(run["pool"])]
     targets.sort(key=lambda index: -marks.get(str(run["pool"][index]), 0))
+    seen = set()
     for index in targets:
         current = run["pool"][index]
         card = game.BY_ID.get(current)
         if (not card or not _type(card) & 1 or _type(card) & (0x4000 | 0x4000000) or marks.get(str(current)) == -1
-                or str(current) in blocked):
+                or str(current) in blocked or current in seen):
             continue
+        seen.add(current)
         atk, defense = (400, 300) if mode == 2 else (200, 150)
-        return {"from": current, "atk": atk, "def": defense, "index": index}
-    return None
+        yield {"from": current, "atk": atk, "def": defense, "index": index}
 
 
 def protected_indexes(run):
@@ -204,7 +207,7 @@ def _salvage_references(run, index):
     return changes
 
 
-def _transform(run, game, candidates, mode, blocked_indexes=()):
+def _transforms(run, game, candidates, mode, blocked_indexes=()):
     protected = protected_indexes(run) | set(blocked_indexes)
     marks = run.get("card_marks") or {}
     spare = [
@@ -214,7 +217,7 @@ def _transform(run, game, candidates, mode, blocked_indexes=()):
     ]
     spare.sort(key=lambda index: marks.get(str(run["pool"][index]), 0))
     if not spare:
-        return None
+        return
     _, owned, ranked = deck_fit._ranked_cards(run, candidates, len(run["pool"]), game)
     allowed = set(candidates)
     by_fit = sorted((row for row in ranked if row[1] in allowed), key=lambda row: (-row[0], owned[row[2]]))
@@ -224,20 +227,28 @@ def _transform(run, game, candidates, mode, blocked_indexes=()):
             if mode == 1 and rating < 2:
                 continue
             if _role(game, source) == _role(game, candidate) and game.limit_identity(source) != identity:
-                return {"from": source, "to": candidate, "index": index}
-    return None
+                yield {"from": source, "to": candidate, "index": index}
+                break
+
+
+def _transform(run, game, candidates, mode, blocked_indexes=()):
+    return next(_transforms(run, game, candidates, mode, blocked_indexes), None)
+
+
+def targets(run, key, game, blocked=()):
+    mode = strength()
+    if key not in SERVICES or not mode or not run.get("selected"):
+        return
+    if key == UPGRADE:
+        yield from _upgrades(run, game, mode, set(blocked) | set(run.get(UPGRADES) or {}))
+    else:
+        candidates = _legal(run, game)
+        if candidates:
+            yield from _transforms(run, game, candidates, mode)
 
 
 def plan(run, key, game, blocked=()):
-    mode = strength()
-    if key not in SERVICES or not mode or not run.get("selected"):
-        return None
-    if key == UPGRADE:
-        return _upgrade(run, game, mode, set(blocked) | set(run.get(UPGRADES) or {}))
-    candidates = _legal(run, game)
-    if not candidates:
-        return None
-    return _transform(run, game, candidates, mode)
+    return next(targets(run, key, game, blocked), None)
 
 
 def team_plans(team, key, game):
@@ -251,22 +262,21 @@ def team_plans(team, key, game):
     return results
 
 
-def preview(run, key, plans, team, game):
-    import content
-
-    excerpts = []
-    for player, change in zip(team, plans):
-        if change is None:
-            continue
+def preview(player, change, options, game):
+    if change is None:
+        excerpt = "No eligible card"
+    else:
         before = game.BY_ID[change["from"]]["name"]
-        actor = content.CHARACTERS[player["character"]]["name"]
-        if key == UPGRADE:
-            excerpts.append(f"{actor} · {before} +{change['atk']} ATK / +{change['def']} DEF")
-        else:
+        if "to" in change:
             after = game.BY_ID[change["to"]]["name"]
-            excerpts.append(f"{actor} · {before} → {after}")
-    run["powered_rest"]["preview"] = {"key": key, "plans": plans}
-    run["relic_offer"] = {"title": PREVIEW + " · " + " / ".join(excerpts), "options": [CONFIRM, CANCEL], "rerolls_left": 0}
+            why = deck_fit.fit_reason(player, change["to"], game)
+            excerpt = f"{before} → {after} · {why}"
+        else:
+            excerpt = f"{before} +{change['atk']} ATK / +{change['def']} DEF"
+    player["relic_offer"] = {
+        "title": PREVIEW + " · " + excerpt, "options": options, "rerolls_left": 0,
+    }
+    player["relic_picks"] = 1
 
 
 def apply(run, key, change):

@@ -118,7 +118,19 @@
       "key": "powered_card_work_confirm",
       "art": "Polymerization",
       "name": "Confirm card work",
-      "description": "Accept the previewed change and spend this rest stop."
+      "description": "Approve your preview. In Tag, card work settles after both players confirm or pass."
+    },
+    {
+      "key": "powered_card_work_next",
+      "art": "Reload",
+      "name": "Show another target",
+      "description": "Preview another eligible card in your own deck or collection."
+    },
+    {
+      "key": "powered_card_work_pass",
+      "art": "Level Up!",
+      "name": "Pass on card work",
+      "description": "Leave your deck as it is. In Tag your partner can still choose a card."
     },
     {
       "key": "powered_card_work_cancel",

@@ -193,3 +193,55 @@ test_rest_queue_and_trade()
 test_healing()
 test_starters()
 print("PASS all native regression groups")
+def test_manual_rest_targets():
+    room = new_tag()
+    host, guest = room.players
+    for player in room.players:
+        game.fill_picks(player)
+        game.auto_deck(player)
+    host[rest.STATE] = {"pending": True, "visit": [0, 2]}
+    rest._queue(host, room.players)
+    room.apply(0, "relic-pick", card_work.UPGRADE)
+    assert card_work.CONFIRM in guest["relic_offer"]["options"]
+    default = host[rest.STATE]["preview"]["plans"][1]
+    room.apply(1, "relic-pick", card_work.NEXT)
+    chosen = host[rest.STATE]["preview"]["plans"][1]
+    assert chosen != default
+    room.apply(0, "relic-pick", card_work.PASS)
+    assert room.phase == "shop" and not host.get(card_work.UPGRADES)
+    room = TagCampaign.restore(room.checkpoint())
+    host, guest = room.players
+    assert host[rest.STATE]["preview"]["ready"] == [True, False]
+    assert not guest.get(card_work.UPGRADES)
+    room.apply(1, "relic-pick", card_work.CONFIRM)
+    assert host[rest.STATE]["card_work"] is None
+    assert guest[rest.STATE]["card_work"] == chosen
+    assert str(chosen["from"]) in guest[card_work.UPGRADES]
+    rejects(lambda: room.apply(1, "relic-pick", card_work.CONFIRM), "already closed")
+    print("PASS guest changes own target, host passes, checkpoint preserves consent and reward settles once")
+
+
+test_manual_rest_targets()
+
+def test_cancel_manual_rest():
+    room = new_tag()
+    host, guest = room.players
+    for player in room.players:
+        game.fill_picks(player)
+        game.auto_deck(player)
+    host[rest.STATE] = {"pending": True, "visit": [0, 2]}
+    rest._queue(host, room.players)
+    room.apply(0, "relic-pick", card_work.UPGRADE)
+    room.apply(1, "relic-pick", card_work.CONFIRM)
+    room.apply(0, "relic-pick", card_work.CANCEL)
+    assert host["relic_offer"]["title"] == rest.TITLE and not guest["relic_offer"]
+    assert all(not run.get(card_work.UPGRADES) for run in room.players)
+    room.apply(0, "relic-pick", card_work.UPGRADE)
+    room.apply(1, "relic-pick", card_work.PASS)
+    room.apply(0, "relic-pick", card_work.PASS)
+    assert host["relic_offer"]["title"] == rest.TITLE and not guest["relic_offer"]
+    assert host[rest.STATE]["pending"] and all(not run.get(card_work.UPGRADES) for run in room.players)
+    print("PASS cancel drops an already approved target; double pass keeps the stop available")
+
+
+test_cancel_manual_rest()
