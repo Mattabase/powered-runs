@@ -1,5 +1,7 @@
 """Bank receipts shared by the campaign and its merge tests."""
 
+import json
+
 MAX_BALANCE = 300
 LEGACY = "legacy"
 
@@ -102,7 +104,8 @@ def merge(left, right):
             if a is None or b is None or a == b:
                 result[field][key] = b if a is None else a
             else:
-                conflicts.add(f"{field}:{key}")
-                result[field][key] = min((a, b), key=lambda value: repr(sorted(value.items())) if isinstance(value, dict) else repr(value))
+                variants = sorted(json.dumps(value, sort_keys=True) for value in (a, b))
+                conflicts.update(f"{field}:{key}:{variant}" for variant in variants)
+                result[field][key] = json.loads(variants[0])
     result["conflicts"] = sorted(conflicts)
     return result
