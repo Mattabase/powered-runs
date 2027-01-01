@@ -388,6 +388,16 @@ def test_tag_bank_consent():
                 for receipt in bank._ledger(profile)["deposits"]:
                     assert receipt.endswith(f":{seat}")
             rejects(lambda: room.apply(1, "relic-pick", bank.AGREE), "already closed")
+            if agree:
+                for seat in (0, 1):
+                    with room.scope(seat):
+                        upcoming = game.new_run(seat, random.Random(510 + seat))
+                        assert upcoming[bank.PAYOUT]["coins"] == 25
+                        storage.record_run_start(upcoming)
+                        storage.record_run_start(upcoming)
+                        assert bank.PAYOUT not in game.new_run(seat, random.Random(530 + seat))
+                    if seat == 0:
+                        assert bank._account(room.profiles[1])["coins"] == 25
             assert storage.profile().get(bank.BANK) == local.get(bank.BANK)
     finally:
         cfg.clear()
