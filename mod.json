@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.18.5",
+  "version": "0.18.6",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -578,7 +578,7 @@
     },
     {
       "id": "bank_tag",
-      "hint": "Opt in to save this amount for each player from the shared wallet once per run when both leave a shop. Both balances must have room.",
+      "hint": "Offer a deposit from the shared wallet when leaving a shop. Both players approve the cost and each deposit goes to its own Bank.",
       "default": "off",
       "label": "Tag Bank deposit per player",
       "type": "choice",

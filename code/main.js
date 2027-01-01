@@ -1,3 +1,121 @@
+export const poweredOptions = Object.freeze({
+  "victory_coins": "30",
+  "boss_coins": "40",
+  "starting_relics": "choose_one",
+  "boss_mastery": "generous",
+  "deck_fit_slots": "3",
+  "workshop": "two",
+  "tag_workshop": "two",
+  "tag_workshop_service": "rich",
+  "relay_contract": "round_trip",
+  "relay_coins": "50",
+  "rival_rematches": "on",
+  "rival_lp": "1000",
+  "rival_cards": "6",
+  "mastery_pace": "generous",
+  "mastery_quick_start": "fast",
+  "mastery_relics": "off_24",
+  "millennium_starters": "mixed",
+  "starting_coins": "300",
+  "bank_cap": "150",
+  "bank_tag": "off"
+});
+export const balancedOptions = Object.freeze({
+  ...poweredOptions,
+  victory_coins: "20",
+  boss_coins: "20",
+  boss_mastery: "standard",
+  deck_fit_slots: "2_work_standard",
+  workshop: "one",
+  tag_workshop: "one",
+  tag_workshop_service: "varied_mystery_standard",
+  relay_coins: "35",
+  rival_rematches: "on_elites_standard",
+  rival_cards: "3",
+  mastery_pace: "steady_paths_standard",
+  millennium_starters: "mixed_combos_standard",
+  starting_coins: "100",
+});
+
+const CUSTOM_OPTIONS_KEY = "powered-runs:custom-options";
+const PRESET_SAVE = '[data-mod-do="options-save"][data-mod="powered-runs"]';
+
+function showOptionPresets() {
+  if (!document.documentElement) return;
+  const mount = () => {
+    const manager = document.querySelector(PRESET_SAVE)?.closest(".mod-manager");
+    const options = manager?.querySelector(".mod-options");
+    if (!options || manager.querySelector("[data-powered-presets]")) return;
+    const inputs = [...options.querySelectorAll("[data-mod-option]")];
+    const snapshot = () => Object.fromEntries(inputs.map(input => [input.dataset.modOption, input.value]));
+    const apply = values => {
+      for (const input of inputs) {
+        const value = values[input.dataset.modOption];
+        if ([...input.options].some(option => option.value === value)) input.value = value;
+      }
+    };
+    const saved = () => {
+      try {
+        return JSON.parse(localStorage.getItem(CUSTOM_OPTIONS_KEY) || "null");
+      } catch {
+        return null;
+      }
+    };
+    const remember = values => {
+      try {
+        localStorage.setItem(CUSTOM_OPTIONS_KEY, JSON.stringify(values));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const bar = document.createElement("div");
+    bar.className = "mod-actions";
+    bar.dataset.poweredPresets = "";
+    const status = document.createElement("p");
+    status.className = "muted";
+    status.setAttribute("aria-live", "polite");
+    status.textContent = "Preview a preset, then use Save to apply it.";
+    function button(text, action) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.textContent = text;
+      item.addEventListener("click", action);
+      bar.append(item);
+      return item;
+    }
+    const preview = values => {
+      if (!saved()) {
+        if (!remember(snapshot())) {
+          status.textContent = "Custom settings could not be saved. The form is unchanged.";
+          return;
+        }
+        custom.disabled = false;
+      }
+      apply(values);
+      status.textContent = "Preset preview. Use Save to apply it.";
+    };
+    button("Powered", () => preview(poweredOptions));
+    button("Balanced", () => preview(balancedOptions));
+    const custom = button("Custom", () => {
+      const values = saved();
+      if (!values) return;
+      apply(values);
+      status.textContent = "Custom preview. Use Save to apply it.";
+    });
+    custom.disabled = !saved();
+    button("Remember as Custom", () => {
+      const stored = remember(snapshot());
+      custom.disabled = !stored && !saved();
+      status.textContent = stored ? "Current choices remembered as Custom." : "Custom settings could not be saved.";
+    });
+    options.before(bar, status);
+  };
+  const observer = new MutationObserver(mount);
+  observer.observe(document.documentElement, {childList: true, subtree: true});
+  mount();
+}
+
 const EVENT = "powered_relay_attack";
 const OWN_ATTACK = "powered_relay_own_attack";
 const relayInstalled = Symbol.for("powered-runs.relay-installed");
@@ -23,6 +141,7 @@ async function gameExports() {
 }
 
 export default async function installRelayContracts(api) {
+  showOptionPresets();
   labelRivalRewards();
   showCharacterMastery(api);
   if (api.options?.relay_contract === "off") return;

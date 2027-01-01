@@ -357,3 +357,42 @@ def test_signature_mode_entry_points():
 
 
 test_signature_mode_entry_points()
+
+def test_tag_bank_consent():
+    from mods.m_powered_runs import bank
+    cfg = mod_events.options()["powered-runs"]
+    before = dict(cfg)
+    cfg.update(bank_tag="25", bank_cap="150")
+    local = storage.profile()
+    try:
+        for agree in (False, True):
+            room = new_tag()
+            room.shared["gold"] = 120
+            room.sync()
+            for profile in room.profiles:
+                profile.pop(bank.BANK, None)
+            host, guest = room.players
+            room.shopping["locks"] = ["next", "next"]
+            room.try_leave()
+            assert room.phase == "shop" and room.shared["gold"] == 120
+            assert "Spend 50 team coins" in guest["relic_offer"]["title"]
+            room.apply(0, "relic-pick", bank.AGREE)
+            assert room.shared["gold"] == 120 and all(p.get(bank.BANK) is None for p in room.profiles)
+            room = TagCampaign.restore(room.checkpoint())
+            room.apply(1, "relic-pick", bank.AGREE if agree else bank.DECLINE)
+            assert room.phase == "draft"
+            assert room.shared["gold"] == (70 if agree else 120)
+            for seat, profile in enumerate(room.profiles):
+                summary = bank._account(profile)
+                assert summary["coins"] == (25 if agree else 0), summary
+                for receipt in bank._ledger(profile)["deposits"]:
+                    assert receipt.endswith(f":{seat}")
+            rejects(lambda: room.apply(1, "relic-pick", bank.AGREE), "already closed")
+            assert storage.profile().get(bank.BANK) == local.get(bank.BANK)
+    finally:
+        cfg.clear()
+        cfg.update(before)
+    print("PASS Tag Bank consent persists, spends once and isolates both accounts")
+
+
+test_tag_bank_consent()

@@ -163,6 +163,18 @@
       "description": "Decline the gamble. Both players receive the ordinary event reward once."
     },
     {
+      "key": "powered_bank_tag_agree",
+      "art": "Precious Cards from Beyond",
+      "name": "Approve Tag Bank deposit",
+      "description": "Save the displayed amount in your own Bank. The shared wallet pays only after both players approve."
+    },
+    {
+      "key": "powered_bank_tag_decline",
+      "art": "Reload",
+      "name": "Keep the team coins",
+      "description": "Continue the run without making a Tag Bank deposit."
+    },
+    {
       "key": "powered_mystery_safe",
       "art": "Precious Cards from Beyond",
       "name": "Take the safe reward",

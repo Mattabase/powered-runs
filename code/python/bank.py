@@ -12,6 +12,11 @@ MOD_ID = "powered-runs"
 BANK = "powered_coin_bank"
 PAYOUT = "powered_bank_payout"
 TAG_DEPOSIT = "powered_tag_bank_deposit"
+TAG_PROPOSAL = "powered_tag_bank_proposal"
+TAG_PASS = "powered_tag_bank_passed"
+AGREE = "powered_bank_tag_agree"
+DECLINE = "powered_bank_tag_decline"
+RESPONSES = (AGREE, DECLINE)
 MENU_PREFIX = f"menu:{MOD_ID}:bank:"
 ITEM_ID = f"{MOD_ID}:bank"
 RUN_RECEIPTS = "powered_bank_receipts"
@@ -76,8 +81,41 @@ def _reconcile_payout(run):
         _put(profile, applied)
 
 
+def _tag_amount():
+    return {"25": 25, "50": 50}.get(_options().get("bank_tag", "off"), 0)
+
+
+def _tag_terms(room):
+    amount, cap = _tag_amount(), _cap()
+    if not amount or not cap or room.shared["gold"] < 2 * amount:
+        return None
+    accounts = [_account(profile) for profile in room.profiles]
+    if any(account["blocked"] or account["coins"] + amount > cap for account in accounts):
+        return None
+    credits = [
+        amount + min(paths.merchant_interest(run), cap - account["coins"] - amount)
+        for run, account in zip(room.players, accounts)
+    ]
+    return {"amount": amount, "credits": credits}
+
+
+def _offer_tag(room, terms):
+    room.players[0][TAG_PROPOSAL] = {**terms, "ready": [False, False]}
+    for seat, player in enumerate(room.players):
+        title = (f"Tag Bank · Spend {2 * terms['amount']} team coins · "
+                 f"Save {terms['credits'][seat]} in your Bank")
+        player["relic_offer"] = {"title": title, "options": list(RESPONSES), "rerolls_left": 0}
+        player["relic_picks"] = 1
+
+
+def _clear_tag_offer(player):
+    player["relic_offer"] = None
+    player["relic_picks"] = 0
+
+
 def install():
     import mod_hooks
+    import random_cards
     from tag_campaign import TagCampaign
 
     original_start = mod_hooks.run_started
@@ -90,6 +128,7 @@ def install():
     original_leave = TagCampaign.leave_shop
     original_apply = TagCampaign.apply
     original_read = storage.read
+    original_random = random_cards.relic_allowed
 
     @wraps(original_start)
     def start(run, rng=None):
@@ -168,6 +207,29 @@ def install():
 
     @wraps(original_apply)
     def apply(self, seat, action, value):
+        if action == "relic-pick" and value in RESPONSES:
+            lead = self.players[0]
+            proposal = lead.get(TAG_PROPOSAL)
+            offer = self.players[seat].get("relic_offer") or {}
+            if self.phase != "shop" or not proposal or value not in offer.get("options", ()):
+                raise ValueError("This Tag Bank choice has already closed.")
+            paths.require_idle_trade(self)
+            if value == DECLINE:
+                lead.pop(TAG_PROPOSAL)
+                self.shared[TAG_PASS] = True
+                for index, player in enumerate(self.players):
+                    if not proposal["ready"][index]:
+                        _clear_tag_offer(player)
+            else:
+                terms = _tag_terms(self)
+                if any((terms or {}).get(key) != proposal[key] for key in ("amount", "credits")):
+                    raise ValueError("The Bank terms changed. Decline the deposit to continue.")
+                proposal["ready"][seat] = True
+                _clear_tag_offer(self.players[seat])
+            self.try_leave()
+            return
+        if self.players and self.players[0].get(TAG_PROPOSAL) and action in ("shop-lock", "shop-cart"):
+            raise ValueError("Approve or decline the Tag Bank deposit before changing the shop choice.")
         starting = self.phase == "lobby" and action == "start"
         result = original_apply(self, seat, action, value)
         if starting:
@@ -180,27 +242,39 @@ def install():
 
     @wraps(original_leave)
     def leave(self):
-        amount = {"25": 25, "50": 50}.get(_options().get("bank_tag", "off"), 0)
+        lead = self.players[0]
+        if self.shared.get(TAG_DEPOSIT) or self.shared.get(TAG_PASS):
+            return original_leave(self)
+        proposal = lead.get(TAG_PROPOSAL)
+        if proposal is None:
+            terms = _tag_terms(self)
+            if terms:
+                _offer_tag(self, terms)
+                return
+            return original_leave(self)
+        if not all(proposal["ready"]):
+            return
+
         cap = _cap()
-        accounts = [_account(profile) for profile in self.profiles]
-        may_deposit = (
-            amount and cap and self.shared["gold"] >= 2 * amount
-            and not self.shared.get(TAG_DEPOSIT)
-            and all(not account["blocked"] and account["coins"] + amount <= cap for account in accounts)
-        )
+        origin = lead.get(ORIGIN) or lead.get("started_at")
+        profiles = []
+        for seat, (profile, credits) in enumerate(zip(self.profiles, proposal["credits"])):
+            key = f"tag:{origin}:{seat}"
+            ledger = bank_ledger.deposit(_ledger(profile), key, credits, cap)
+            profiles.append({**profile, BANK: ledger})
         result = original_leave(self)
-        if may_deposit:
-            for seat, account in enumerate(accounts):
-                with self.scope(seat):
-                    interest = min(paths.merchant_interest(self.players[seat]), cap - account["coins"] - amount)
-                    profile = storage.profile()
-                    lead = self.players[0]
-                    key = f"tag:{lead.get(ORIGIN) or lead.get('started_at')}:{seat}"
-                    _put(profile, bank_ledger.deposit(_ledger(profile), key, amount + interest, cap))
-            self.shared["gold"] -= 2 * amount
-            self.shared[TAG_DEPOSIT] = amount
-            self.sync()
+        self.profiles[:] = profiles
+        self.shared["gold"] -= 2 * proposal["amount"]
+        self.shared[TAG_DEPOSIT] = proposal["amount"]
+        lead.pop(TAG_PROPOSAL)
+        for player in self.players:
+            player["gold_leaving_shop"] = self.shared["gold"]
+        self.sync()
         return result
+
+    @wraps(original_random)
+    def random_relic(run, key):
+        return key not in RESPONSES and original_random(run, key)
 
     start._powered_bank = True
     mod_hooks.run_started = start
@@ -211,3 +285,4 @@ def install():
     TagCampaign.__init__ = tag_init
     TagCampaign.apply = apply
     TagCampaign.leave_shop = leave
+    random_cards.relic_allowed = random_relic
