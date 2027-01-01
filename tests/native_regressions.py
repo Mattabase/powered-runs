@@ -274,3 +274,17 @@ def test_tag_bargain_consent():
 
 
 test_tag_bargain_consent()
+
+def test_shared_assault():
+    from mods.m_powered_runs import relay
+    contract = {"mode": "shared_assault", "coins": 50}
+    own = [{"kind": relay.OWN_ATTACK, "attack_seat": seat} for seat in (0, 1)]
+    handoff = {"kind": relay.EVENT, "setup_seat": 0, "attack_seat": 1}
+    assert relay.reward(contract, own) == 0
+    assert relay.reward(contract, [handoff, handoff, own[1]]) == 0
+    assert relay.reward(contract, [handoff, own[0], own[0]]) == 50
+    assert relay.reward({"mode": "round_trip", "coins": 50}, [handoff, *own]) == 0
+    print("PASS Shared Assault requires a handoff and a valid attack from both players")
+
+
+test_shared_assault()

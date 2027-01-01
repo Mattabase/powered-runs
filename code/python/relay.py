@@ -5,8 +5,10 @@ import mod_events
 MOD_ID = "powered-runs"
 KEY = "powered_relay"
 EVENT = "powered_relay_attack"
+OWN_ATTACK = "powered_relay_own_attack"
 MODE_LABELS = {
     "handoff": "Summon a monster, then have your teammate attack with it",
+    "shared_assault": "Both teammates attack with team summons, including at least one handoff",
     "round_trip": "Both teammates summon a monster that the other attacks with",
 }
 
@@ -38,5 +40,13 @@ def reward(contract, events):
         and type(event.get("attack_seat")) is int
         and (event["setup_seat"], event["attack_seat"]) in ((0, 1), (1, 0))
     }
+    if mode == "shared_assault":
+        attackers = {attack for _, attack in directions}
+        attackers.update(
+            event["attack_seat"] for event in events
+            if isinstance(event, dict) and event.get("kind") == OWN_ATTACK
+            and type(event.get("attack_seat")) is int and event["attack_seat"] in (0, 1)
+        )
+        return contract["coins"] if directions and attackers == {0, 1} else 0
     threshold = 2 if mode == "round_trip" else 1
     return contract["coins"] if len(directions) >= threshold else 0

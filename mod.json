@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.18.2",
+  "version": "0.18.3",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -206,7 +206,7 @@
     },
     {
       "id": "relay_contract",
-      "hint": "Summon a monster and have your teammate attack with it. Both directions requires each player to do the setup once.",
+      "hint": "Both directions requires each player to set up a handoff. Shared Assault asks both players to attack with team summons and needs at least one handoff.",
       "default": "round_trip",
       "label": "Tag Relay Contract",
       "type": "choice",
@@ -222,6 +222,10 @@
         {
           "value": "round_trip",
           "label": "Both directions"
+        },
+        {
+          "value": "shared_assault",
+          "label": "Shared Assault"
         }
       ]
     },

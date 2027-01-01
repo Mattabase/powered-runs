@@ -107,3 +107,16 @@ test('replaying the duel journal on a fresh engine reconstructs field ownership 
     resumed.attack(0, 3);
     assert.deepEqual(resumed.handoffs.map(event => [event.setup_seat, event.attack_seat]), [[0, 1], [1, 0]]);
 });
+
+test('Shared Assault records each player attacking with their own summoned monster only once', () => {
+    wireRelay(FakeDuel, M, L);
+    const duel = new FakeDuel();
+    duel.attack(0, 0);
+    duel.summon(0, 0, 123);
+    duel.summon(1, 1, 123);
+    duel.attack(0, 0);
+    duel.attack(0, 0);
+    duel.attack(1, 1);
+    assert.deepEqual(duel.events.filter(event => event.kind === 'powered_relay_own_attack')
+        .map(event => event.attack_seat), [0, 1]);
+});

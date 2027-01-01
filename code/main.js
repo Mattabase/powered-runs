@@ -1,4 +1,5 @@
 const EVENT = "powered_relay_attack";
+const OWN_ATTACK = "powered_relay_own_attack";
 const relayInstalled = Symbol.for("powered-runs.relay-installed");
 let relayInstall;
 
@@ -50,7 +51,7 @@ export function wireRelay(MobileDuel, M, L) {
   const stateFor = engine => {
     let state = records.get(engine);
     if (!state || state.duel !== engine.presentationKey) {
-      state = {duel: engine.presentationKey, pending: new Map(), field: new Map(), directions: new Set()};
+      state = {duel: engine.presentationKey, pending: new Map(), field: new Map(), directions: new Set(), ownAttacks: new Set()};
       records.set(engine, state);
     }
     return state;
@@ -125,6 +126,9 @@ export function wireRelay(MobileDuel, M, L) {
       if (setup && setup.seat !== seat && !state.directions.has(setup.seat)) {
         state.directions.add(setup.seat);
         this.events.push({kind: EVENT, setup_seat: setup.seat, attack_seat: seat, card: setup.card});
+      } else if (setup?.seat === seat && !state.ownAttacks.has(seat)) {
+        state.ownAttacks.add(seat);
+        this.events.push({kind: OWN_ATTACK, attack_seat: seat, card: setup.card});
       }
     }
     return result;
