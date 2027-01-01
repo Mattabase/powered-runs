@@ -62,7 +62,7 @@
     },
     {
       "name": "Forge",
-      "description": "Improve deck-fit victory rewards. Choose Forge again after a boss to strengthen it.",
+      "description": "Improve deck-fit victory rewards. Rank 2 adds an eligible fitting card to ordinary card rewards. Rank 3 also tempers an eligible monster after a boss win. Paid rerolls use the opponent deck.",
       "key": "powered_path_forge",
       "art": "Polymerization"
     },

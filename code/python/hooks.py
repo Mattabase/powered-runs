@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -85,6 +85,9 @@ def on_cards_installed(game):
     card_work.enable()
     elite.install(game)
     mystery.install(game, choose_rewards=True, expanded_events=True, extra_events=True)
+    settlement.install()
+    pending_choices.install()
+    forge_rewards.install(game)
 
 
 
@@ -92,13 +95,3 @@ def on_cards_installed(game):
 
 def on_relic_allowed(run, key):
     return key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES
-
-
-
-
-
-
-
-
-
-

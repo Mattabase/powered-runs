@@ -9,6 +9,10 @@ PENDING = "powered_path_pending"
 TITLE = "Choose a progression path"
 UPGRADE_TITLE = "Upgrade or switch your progression path"
 LABEL = " · Path: "
+FORGE_PERK = {
+    2: " · Forge: bonus fitting card on normal rewards",
+    3: " · Forge: bonus fitting card and monster tempering on boss wins",
+}
 CHOICES = {
     "powered_path_forge": "forge",
     "powered_path_merchant": "merchant",
@@ -37,13 +41,18 @@ def merchant_interest(run):
 def label_routes(run, rewards):
     for row in rewards.values():
         if isinstance(row.get("label"), str):
-            row["label"] = re.sub(r" · Path: (?:Forge|Merchant|Rival Hunter) [1-3]", "", row["label"])
+            label = re.sub(r" · Path: (?:Forge|Merchant|Rival Hunter) [1-3]", "", row["label"])
+            for perk in FORGE_PERK.values():
+                label = label.replace(perk, "")
+            row["label"] = label
     state = run.get(STATE) or {}
     route = next(iter(run.get("routes") or ()), None)
     row = rewards.get(str(route), {})
     if state and strength() and row.get("label"):
         name = {"forge": "Forge", "merchant": "Merchant", "rival": "Rival Hunter"}[state["key"]]
         row["label"] += f"{LABEL}{name} {state['rank']}"
+        if state["key"] == "forge":
+            row["label"] += FORGE_PERK.get(state["rank"], "")
 
 
 def _queue(run):
@@ -166,6 +175,7 @@ def install(game):
             room.shared["gold"] += gained
             for run in room.players:
                 run["last_gold"] += gained
+                run.setdefault("last_rewards", {})["Progression path"] = gained
                 run.setdefault("last_reward_notes", {})["powered_path_coins"] = gained
             room.sync()
         return result

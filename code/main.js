@@ -107,6 +107,7 @@ export function wireRelay(MobileDuel, M, L) {
 }
 
 
+
 function labelRivalRewards() {
   // Rival cards use the game's saved reward-choice UI. Name it when a
   // card is revealed, without changing any of its button actions.
