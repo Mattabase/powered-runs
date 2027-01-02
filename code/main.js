@@ -844,18 +844,19 @@ function showBank(api) {
       }
     }
     const anchor = document.querySelector('.tag-shop-turn, [data-mod-menu-button="powered-runs:bank"], [data-mod-menu-button="bank"]');
+    const layout = document.querySelector(".shop-layout");
     const existing = document.querySelector("[data-powered-bank-shop]");
     const bank = run?.powered_bank_shop;
-    if (!anchor || !bank) {
+    if (!anchor || !layout || !bank) {
       existing?.remove();
       return;
     }
     const signature = JSON.stringify(bank);
-    if (existing?.dataset.poweredBankShop === signature && existing.parentElement === anchor.parentElement) return;
+    if (existing?.dataset.poweredBankShop === signature && existing.parentElement === layout.parentElement) return;
     existing?.remove();
     const entry = document.createElement("section");
     entry.dataset.poweredBankShop = signature;
-    entry.style.cssText = "padding:.65rem;margin:.35rem;border:1px solid #586d75;border-radius:.5rem";
+    entry.style.cssText = "box-sizing:border-box;max-width:100%;padding:.6rem .8rem;margin:.35rem;border:1px solid #586d75;border-radius:.5rem;background:#173342;line-height:1.35;overflow-wrap:anywhere";
     const title = document.createElement("strong");
     title.textContent = `Bank · ${bank.coins} / ${bank.capacity} coins saved`;
     const note = document.createElement("div");
@@ -876,7 +877,7 @@ function showBank(api) {
       open.textContent = "Review Bank deposit";
       entry.append(open);
     }
-    anchor.parentElement?.append(entry);
+    layout.before(entry);
   };
   new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
   refresh();
