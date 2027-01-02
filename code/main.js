@@ -845,14 +845,17 @@ function mountTabletAltar(api, run) {
   if (!state || state.role !== "host-waiting") waiting?.remove();
   if (!state) return;
   if (state.role === "host-waiting") {
-    const shop = document.querySelector(".shop-compact:not(.closed-shop-page) .shop-layout, .shop-layout");
+    const dialog = document.querySelector("dialog[open]");
+    const shop = (dialog ?? document).querySelector(".shop-layout");
+    const anchor = dialog ?? document.querySelector("#app") ?? document.body;
     const signature = JSON.stringify(state.proposal);
-    if (shop && state.proposal && waiting?.dataset.poweredTabletAwait !== signature) {
+    if (anchor && state.proposal && waiting?.dataset.poweredTabletAwait !== signature) {
       waiting?.remove();
       const summary = tabletPanel(api,state.proposal,state.role);
       summary.dataset.poweredTabletAwait = signature;
       summary.setAttribute("role","status");
-      shop.before(summary);
+      if (shop) shop.before(summary);
+      else anchor.prepend(summary);
     }
   }
   for (const offer of document.querySelectorAll("dialog[open] .relic-offer")) {
