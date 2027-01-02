@@ -72,7 +72,7 @@
     "bank": {
       "items": [
         {
-          "text": "Deposit coins to collect them automatically at the start of your next run."
+          "text": "Save spare coins for a later run. The Bank setting controls automatic or manual opening withdrawals. Merchant interest applies to the first deposit of the run and is limited by account space."
         },
         {
           "button": "Deposit 25 coins",

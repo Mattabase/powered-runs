@@ -1,5 +1,11 @@
 {
   "add": [
+    {"key": "powered_bank_withdraw_25", "art": "Reload", "name": "Withdraw 25 coins", "description": "Move 25 coins from your saved balance into this run."},
+    {"key": "powered_bank_withdraw_50", "art": "Reload", "name": "Withdraw 50 coins", "description": "Move 50 coins from your saved balance into this run."},
+    {"key": "powered_bank_withdraw_all", "art": "Reload", "name": "Withdraw available coins", "description": "Move the available amount shown above into this run."},
+    {"key": "powered_bank_keep", "art": "Reload", "name": "Keep savings", "description": "Keep the full eligible balance saved for another run."},
+    {"key": "powered_bank_tag_25", "art": "Reload", "name": "Propose 25 coins per player", "description": "Review a shared cost of 50 coins. Both players must approve."},
+    {"key": "powered_bank_tag_50", "art": "Reload", "name": "Propose 50 coins per player", "description": "Review a shared cost of 100 coins. Both players must approve."},
     {"key": "powered_starter_baseline", "art": "Reload", "name": "Original deck", "description": "Preview the native starting deck with no new cards."},
     {"key": "powered_starter_reliable", "art": "Reload", "name": "Reliable opening", "description": "Preview a legal opening deck using the usual native reliability score."},
     {"key": "powered_starter_signature", "art": "Reload", "name": "Signature support", "description": "Preview same-role swaps for eligible owned support that matches your duelist."},

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -629,15 +629,27 @@
     },
     {
       "id": "bank_cap",
-      "hint": "Coins the Bank holds for the next run. Zero pauses deposits and payouts.",
+      "hint": "Auto pays at the start of a new run. Manual offers a personal withdrawal or keeps savings for later.",
       "default": "150",
-      "label": "Bank capacity",
+      "label": "Bank capacity and opening payout",
       "type": "choice",
       "choices": [
         "0",
         "75",
         "150",
-        "300"
+        "300",
+        {
+          "value": "75_manual",
+          "label": "75 coins · Manual withdrawal"
+        },
+        {
+          "value": "150_manual",
+          "label": "150 coins · Manual withdrawal"
+        },
+        {
+          "value": "300_manual",
+          "label": "300 coins · Manual withdrawal"
+        }
       ]
     },
     {
@@ -649,7 +661,11 @@
       "choices": [
         "off",
         "25",
-        "50"
+        "50",
+        {
+          "value": "choose",
+          "label": "Choose 25 or 50 per player at the first eligible shop"
+        }
       ]
     }
   ],

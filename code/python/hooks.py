@@ -77,7 +77,7 @@ def on_routes(run, rng):
 
 def on_shop_stocked(run, items, rng):
     companions.protect_pawn_cards()
-    bank.stock(items)
+    bank.stock(items, run)
     import campaign
     path_perks.stock(campaign, run, items)
     """Only offer the workshop in a shop where the player has earned access."""
