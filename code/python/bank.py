@@ -365,8 +365,9 @@ def _terminal_credit(run, profile, share, seat):
         if saved:
             ledger = bank_ledger.deposit(ledger, key, saved, _cap())
     saved = min(share, saved)
+    run["powered_bank_overview"] = bank_ledger.summary(ledger)
     run[TERMINAL] = {"loop": loop, "share": share, "saved": saved, "overflow": share - saved,
-                     "next": min(_automatic_limit(), bank_ledger.summary(ledger)["coins"])}
+                     "next": min(_automatic_limit(), run["powered_bank_overview"]["coins"])}
     return ({**profile, BANK: ledger} if saved else profile), saved
 
 
