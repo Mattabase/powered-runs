@@ -1,5 +1,17 @@
 {
   "add": [
+    {"key": "powered_tablet_result_free_1", "name": "Duelist's Tribute", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_free_1.svg"},
+    {"key": "powered_tablet_result_free_2", "name": "Guardian's Renewal", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_free_2.svg"},
+    {"key": "powered_tablet_result_free_3", "name": "Seer's Opening", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_free_3.svg"},
+    {"key": "powered_tablet_result_free_4", "name": "Judgment Seal", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_free_4.svg"},
+    {"key": "powered_tablet_result_free_5", "name": "Royal Recovery", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_free_5.svg"},
+    {"key": "powered_tablet_result_free_6", "name": "Millennium Tablet Ascendant", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_free_6.svg"},
+    {"key": "powered_tablet_result_fixed_arsenal", "name": "Arsenal Seal", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_fixed_arsenal.svg"},
+    {"key": "powered_tablet_result_fixed_fortune", "name": "Fortune Seal", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_fixed_fortune.svg"},
+    {"key": "powered_tablet_result_fixed_oath", "name": "Guardian Seal", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_fixed_oath.svg"},
+    {"key": "powered_tablet_result_fixed_crown", "name": "Royal Crown", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_fixed_crown.svg"},
+    {"key": "powered_tablet_result_fixed_sanctuary", "name": "Sanctuary Tablet", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_fixed_sanctuary.svg"},
+    {"key": "powered_tablet_result_fixed_eye", "name": "Millennium Tablet Ascendant", "description": "Owned Tablet fusion. The Relics screen shows its recorded inputs and permanent power.", "art": "powered_tablet_result_fixed_eye.svg"},
     {"key": "powered_bank_withdraw_25", "art": "Reload", "name": "Withdraw 25 coins", "description": "Move 25 coins from your saved balance into this run."},
     {"key": "powered_bank_withdraw_50", "art": "Reload", "name": "Withdraw 50 coins", "description": "Move 50 coins from your saved balance into this run."},
     {"key": "powered_bank_withdraw_all", "art": "Reload", "name": "Withdraw available coins", "description": "Move the available amount shown above into this run."},

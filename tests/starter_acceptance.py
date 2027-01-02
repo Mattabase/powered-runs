@@ -29,7 +29,9 @@ choice_relics.choose_relic(run, run["relic_offer"]["options"][0])
 assert run["relic_offer"]["title"] == starter.TITLE
 original_pool, original_deck, original_relics = run["pool"][:], run["selected"][:], run["artifacts"][:]
 offer = run["relic_offer"]["options"]
-print("SOLO OPENING OPTIONS",offer)
+identities = [starter._deck_identity(run, starter._trial(campaign, run, key)) for key in offer]
+assert len(identities) == len(set(identities))
+print("SOLO OPENING OPTIONS", offer)
 choice_relics.choose_relic(run, starter.BASELINE)
 assert run["selected"] == original_deck and run["pool"] == original_pool
 choice_relics.choose_relic(run, starter.BACK)
@@ -38,7 +40,9 @@ assert run["selected"] == original_deck and run["pool"] == original_pool
 if starter.SUPPLEMENT in offer:
     choice_relics.choose_relic(run, starter.SUPPLEMENT)
     added = run[starter.STATE]["preview"]["plan"]["card"]
-    assert "Includes one common" in run["relic_offer"]["title"]
+    assert run["relic_offer"]["title"] == "Starter pack supplement"
+    assert run[starter.STATE]["preview"]["display"]["supplement"] == added
+    assert added in run[starter.STATE]["preview"]["display"]["added"]
     assert any(added in content.PACK_BY_ID[pack]["common"] for pack in run["pack_ids"])
     assert run["pool"] == original_pool
     choice_relics.choose_relic(run, starter.CONFIRM)

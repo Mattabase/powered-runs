@@ -10,3 +10,4 @@ The six item illustrations are from Yu-Gi-Oh! Duel Links (Konami), as catalogued
 - [Millennium Key](https://duellinks.gamea.co/file/imgbank/umi92hxs/d2btwlj0/0543a96662b86f03288873e57cea7dcb13869739_s.jpg)
 
 The base game's Millennium Eye is unchanged.
+The Tablet result seals are original geometric icons with stage numerals. They are separate from the original Item artwork.

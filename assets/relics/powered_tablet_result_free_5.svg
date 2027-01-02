@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" color="#bd9afa">
+<title>Royal Recovery</title>
+<rect x="3" y="3" width="74" height="74" rx="13" fill="#132738" stroke="currentColor" stroke-width="3"/>
+<path d="M17 40h46M40 12v56" stroke="currentColor" opacity=".28"/>
+<path d="M40 18 55 40 40 62 25 40z" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="40" y="46" fill="currentColor" text-anchor="middle" font-family="serif" font-size="15" font-weight="bold">V</text>
+</svg>
