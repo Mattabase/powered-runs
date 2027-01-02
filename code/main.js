@@ -147,6 +147,9 @@ export default async function installRelayContracts(api) {
   showTabletPreviews(api);
   showStarterPreviews(api);
   continueForgeRewards(api);
+  showRunDashboard(api);
+  showRewardQueue(api);
+  showShopUnfusion(api);
   labelRivalRewards();
   showCharacterMastery(api);
   if (api.options?.relay_contract === "off_contracts_off") return;
@@ -403,11 +406,17 @@ const SERVICE_ACTIONS = Object.freeze({
   powered_starter_signature: "Preview signature",
   powered_starter_toolbox: "Preview toolbox",
   powered_starter_supplement: "Preview supplement",
+  powered_starter_tactical: "Preview low-curve deck",
   powered_starter_confirm: "Use this deck",
   powered_starter_back: "Back to choices",
   powered_quick_standard: "Use Standard",
   powered_quick_signature: "Use Signature",
   powered_quick_toolbox: "Use Toolbox",
+  powered_trial_hold: "Take Hold the Line",
+  powered_trial_curve: "Take Low Curve",
+  powered_trial_skip: "Play a standard run",
+  powered_unfusion_approve: "Approve unfusion",
+  powered_unfusion_cancel: "Back to shop",
   powered_tablet_arsenal: "Review fusion",
   powered_tablet_fortune: "Review fusion",
   powered_tablet_oath: "Review fusion",
@@ -422,6 +431,9 @@ const SERVICE_ACTIONS = Object.freeze({
 
 function serviceAction(id) {
   if (Object.hasOwn(SERVICE_ACTIONS, id)) return SERVICE_ACTIONS[id];
+  if (/^powered_tablet_result_(?:free_[1-6]|fixed_(?:arsenal|fortune|oath|crown|sanctuary|eye))$/.test(id)) {
+    return "Review unfusion";
+  }
   if (/^powered_tablet_confirm_(?:pair_[0-5][1-6]|bind_[0-6]|arsenal|fortune|oath|crown|sanctuary|eye)$/.test(id)) {
     return "Confirm fusion";
   }
@@ -577,6 +589,152 @@ function continueForgeRewards(api) {
   refresh();
 }
 
+export function runDashboard(state) {
+  const run = state?.run;
+  if (!run) return [];
+  const team = run.history_mode === "tag";
+  const rows = [];
+  if (Number.isFinite(run.gold)) rows.push([team ? "Team wallet" : "Wallet", `${run.gold.toLocaleString()} coins`]);
+  if (run.powered_path) rows.push(["Your path", `${run.powered_path.key} · rank ${run.powered_path.rank}`]);
+  const pieces = new Set((run.artifacts || []).filter(id => Object.hasOwn(MILLENNIUM_PIECES, id)));
+  const fusions = run.powered_tablet_results || [];
+  if (pieces.size || fusions.length) {
+    rows.push([team ? "Team Millennium Tablet" : "Millennium Tablet", `${pieces.size}/7 Pieces · ${fusions.length}/6 fusions`]);
+    for (const fusion of fusions) rows.push([fusion.name, fusion.power]);
+  }
+  if (run.powered_tablet_ui?.role === "host-waiting") {
+    rows.push(["Fusion pending", "Waiting for your teammate. The fusion has not been applied."]);
+  }
+  const expedition = run.powered_expedition;
+  if (expedition) {
+    const status = expedition.abandoned ? "Abandoned" : expedition.pending ? "Reward pending"
+      : expedition.step === 3 ? "Complete"
+        : `Step ${expedition.step}/3${expedition.payoff ? ` · ${expedition.payoff === "coins" ? "coin payoff" : "relic payoff"}` : ""}`;
+    rows.push([team ? "Team expedition" : "Expedition", status]);
+  }
+  if (run.powered_duel_contract?.label) {
+    const contract = run.powered_duel_contract;
+    rows.push(["Optional duel contract", `${contract.label} · +${contract.coins} coins on success`]);
+  }
+  const account = run.powered_bank_overview || state.profile?.powered_coin_bank;
+  if (Number.isFinite(account?.coins)) rows.push(["Your Bank savings", `${account.coins.toLocaleString()} coins`]);
+  if (run.relic_offer?.title) rows.push(["Your pending choice", run.relic_offer.title]);
+  return rows;
+}
+
+export function pendingVictoryChoices(run) {
+  const steps = [];
+  const reward = run?.reward_slots;
+  if (reward?.pending && !reward.powered_forge_pick && !reward.powered_evolution_pick) {
+    steps.push(reward.kind === "deck" ? "Choose your victory prize" : "Collect your card rewards");
+  }
+  if (run?.powered_forge_choices?.length || (reward?.pending && reward.powered_forge_pick)) {
+    steps.push("Choose a Forge card or pass");
+  }
+  if (run?.powered_evolution_pending || (reward?.pending && reward.powered_evolution_pick)) {
+    steps.push("Choose a deck evolution or pass");
+  }
+  if (run?.relic_offer?.title) steps.push(run.relic_offer.title);
+  return steps;
+}
+
+function showRewardQueue(api) {
+  const refresh = () => {
+    const tally = document.querySelector("dialog[open] .reward-tally:not([hidden])");
+    if (!tally || tally.querySelector("[data-powered-reward-queue]")) return;
+    const steps = pendingVictoryChoices(api.state?.()?.run);
+    if (!steps.length) return;
+    const section = document.createElement("section");
+    section.dataset.poweredRewardQueue = "";
+    const heading = document.createElement("h3");
+    heading.textContent = "Your next choices";
+    const list = document.createElement("ol");
+    for (const step of steps) {
+      const item = document.createElement("li");
+      item.textContent = step;
+      list.append(item);
+    }
+    section.append(heading, list);
+    tally.querySelector('button[data-do="reward-slots"]')?.before(section);
+  };
+  new MutationObserver(refresh).observe(document.documentElement, {
+    childList:true, subtree:true, attributes:true, attributeFilter:["open"],
+  });
+  refresh();
+}
+
+function showRunDashboard(api) {
+  const refresh = () => {
+    const anchor = document.querySelector('.shop-layout, .tag-shop-turn, button[data-tag="shop-lock"][data-intent="next"], .closed-shop-page .shop-next, .page .routes');
+    if (!anchor || anchor.parentElement.querySelector(":scope > [data-powered-run-dashboard]")) return;
+    if (!api.state?.()?.run) return;
+    const launch = document.createElement("button");
+    launch.type = "button";
+    launch.dataset.poweredRunDashboard = "";
+    launch.textContent = "Run overview";
+    launch.addEventListener("click", () => {
+      if (document.querySelector("dialog[open]")) return;
+      const panel = document.createElement("dialog");
+      panel.style.cssText = "max-width:min(34rem,90vw);max-height:80vh;overflow:auto";
+      panel.setAttribute("aria-labelledby", "powered-run-dashboard-heading");
+      const heading = document.createElement("h2");
+      heading.id = "powered-run-dashboard-heading";
+      heading.textContent = "Run overview";
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "Close overview";
+      close.addEventListener("click", () => panel.close());
+      const list = document.createElement("dl");
+      for (const [label, value] of runDashboard(api.state?.())) {
+        const term = document.createElement("dt");
+        const detail = document.createElement("dd");
+        term.textContent = label;
+        detail.textContent = value;
+        list.append(term, detail);
+      }
+      panel.append(heading, list, close);
+      panel.addEventListener("close", () => {
+        panel.remove();
+        if (launch.isConnected) launch.focus();
+      }, {once:true});
+      document.body.append(panel);
+      panel.showModal();
+      close.focus();
+    });
+    anchor.before(launch);
+  };
+  new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
+  refresh();
+}
+
+function showShopUnfusion(api) {
+  const refresh = () => {
+    const run = api.state?.()?.run;
+    const row = document.querySelector('.shop-layout, .tag-shop-turn, button[data-tag="shop-lock"][data-intent="next"]');
+    const existing = document.querySelector("[data-powered-unfusion-shop]");
+    const visit = run?.powered_unfusion_visit;
+    const used = visit?.[0] === (run?.loop || 0) && visit?.[1] === run?.round;
+    const visible = row && run?.stage === "shop" && run.powered_tablet_results?.length
+      && (run.history_mode !== "tag" || run.powered_unfusion_host)
+      && !used && !run.powered_unfusion_proposal;
+    if (!visible) {
+      existing?.remove();
+      return;
+    }
+    if (existing) return;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.dataset.poweredUnfusionShop = "";
+    open.dataset.do = "relic-pick";
+    open.dataset.relic = "powered_unfusion_open";
+    open.textContent = "Unfuse relic";
+    open.title = "Review eligible Millennium Tablet fusions";
+    row.before(open);
+  };
+  new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
+  refresh();
+}
+
 const MILLENNIUM_PIECES = Object.freeze({
   powered_millennium_puzzle: {name:"Puzzle", index:0, fixed:"Arsenal Seal", mate:"Rod", effect:"+28 coins on each win", passive:"Rod · Pharaoh’s Arsenal"},
   powered_millennium_rod: {name:"Rod", index:1, fixed:"Arsenal Seal", mate:"Puzzle", effect:"+28 coins on each win", passive:"Puzzle · Pharaoh’s Arsenal"},
@@ -709,6 +867,7 @@ const STARTER_TITLES = {
   powered_starter_signature: "Signature support",
   powered_starter_toolbox: "Toolbox opening",
   powered_starter_supplement: "Starter pack supplement",
+  powered_starter_tactical: "Low-curve opening",
 };
 
 function starterText(summary) {

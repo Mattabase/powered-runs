@@ -1,0 +1,80 @@
+"""Campaign qualification is per seat and grants one account-sidegrade unlock."""
+from pathlib import Path
+from random import Random
+import sys
+root = Path(sys.argv[1]).resolve()
+sys.path[:0] = [str(root), str(root / "game")]
+import game_path
+game_path.install()
+import campaign
+import choice_relics
+import mod_events
+import reward_slots
+import run_timeline
+import storage
+from mods.m_powered_runs import trials
+
+options = mod_events.options()["powered-runs"]
+options.update(mastery_quick_start="fast_trials", starting_relics="off", millennium_starters="off",
+               mastery_pace="generous_paths_off", bank_cap="off")
+run = campaign.new_run(0, Random(152), easy=False)
+for _ in range(8):
+    offer = run.get("relic_offer")
+    if not offer or offer["title"] == trials.TITLE:
+        break
+    choices = offer["options"]
+    choice_relics.choose_relic(run, next((x for x in choices if x.endswith("_confirm")), choices[0]))
+assert run["relic_offer"]["title"] == trials.TITLE
+choice_relics.choose_relic(run, trials.HOLD)
+assert run[trials.STATE]["status"] == "active"
+assert not trials.qualified(campaign, run, 0, 3999)
+assert trials.qualified(campaign, run, 0, 4000)
+progress = run[trials.STATE]
+for round_index in range(3):
+    trials.advance(run, round_index, "win-" + str(round_index), True, False)
+assert progress["wins"] == 3
+trials.advance(run, 2, "win-2", True, False)
+assert progress["wins"] == 3
+trials.advance(run, 3, "loss", False, False)
+assert progress["status"] == "failed"
+trials.advance(run, 4, "win-4", True, True)
+assert progress["status"] == "failed"
+run[trials.STATE] = {"status":"active","type":trials.HOLD,"wins":0}
+trials.advance(run, 0, "gap", True, True)
+assert run[trials.STATE]["status"] == "failed"
+run[trials.STATE] = {"status":"active","type":trials.HOLD,"wins":8}
+assert trials.advance(run,8,"finish",True,True)
+assert not trials.advance(run,8,"finish",True,True)
+assert trials.merge({trials.PROFILE:[trials.HOLD]}, {trials.PROFILE:[trials.CURVE]}, {})[trials.PROFILE] == sorted([trials.CURVE,trials.HOLD])
+
+rng = Random(152)
+fresh = campaign.new_run(0, rng, easy=False)
+for _ in range(12):
+    offer = fresh.get("relic_offer")
+    if not offer:
+        break
+    choices = offer["options"]
+    key = trials.HOLD if offer["title"] == trials.TITLE else next((k for k in choices if k.endswith("_confirm")), choices[0])
+    choice_relics.choose_relic(fresh, key)
+assert fresh[trials.STATE]["status"] == "active"
+for visit in range(run_timeline.length(fresh)):
+    campaign.routes(fresh, rng)
+    key = f"trial-full-campaign-{visit}"
+    fresh.update(stage="duel", opponent=fresh["routes"][0], duel={"id":key,"round":visit})
+    campaign.finish_duel(fresh, {"protocol":1,"id":key,"winner":0,"lp":8000}, rng)
+    for _ in range(6):
+        offer = fresh.get("reward_slots") or {}
+        if not offer.get("pending"):
+            break
+        reward_slots.accept(fresh, len(offer["choices"]) - 1 if offer.get("kind") == "deck" else None)
+    for _ in range(12):
+        offer = fresh.get("relic_offer")
+        if not offer:
+            break
+        options = offer["options"]
+        choice = next((k for k in options if k.endswith(("_pass", "_heal", "_confirm"))), options[0])
+        choice_relics.choose_relic(fresh, choice)
+assert fresh["stage"] == "complete"
+assert fresh[trials.STATE]["status"] == "complete"
+assert trials.HOLD in trials.unlocked(storage.profile())
+print("PASS optional Trial entry, threshold, loss, skipped round, complete and account merge")

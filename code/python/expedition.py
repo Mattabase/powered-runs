@@ -197,6 +197,8 @@ def install():
     def view(room, seat):
         result = original_view(room, seat)
         run = result["run"]
+        if state := room.players[0].get(STATE):
+            run[STATE] = dict(state)
         _label(run, run.get("route_rewards") or {})
         return result
 

@@ -210,6 +210,42 @@
       "description": "Return to the rest choices without accepting a penalty or spending the stop."
     },
     {
+      "key": "powered_unfusion_approve",
+      "art": "Card Shuffle",
+      "name": "Approve unfusion",
+      "description": "Release the binding and remove its power. Original Millennium Pieces and past rewards stay yours."
+    },
+    {
+      "key": "powered_unfusion_cancel",
+      "art": "Reload",
+      "name": "Back to shop",
+      "description": "Leave all owned relics and active powers as they are."
+    },
+    {
+      "key": "powered_trial_hold",
+      "art": "Solemn Judgment",
+      "name": "Hold the Line",
+      "description": "Win every duel in the campaign with at least 4,000 LP remaining. A full clear unlocks the low-curve starter preview for your account. In Tag, the team LP result counts toward each player who chose this trial."
+    },
+    {
+      "key": "powered_trial_curve",
+      "art": "Level Up!",
+      "name": "Low Curve",
+      "description": "Win the campaign without bringing a Main Deck monster above Level 6 to a duel. Each Tag player uses their own deck for qualification. Breaking the trial lets you continue the run without the unlock."
+    },
+    {
+      "key": "powered_trial_skip",
+      "art": "Reload",
+      "name": "Standard run",
+      "description": "Continue the campaign without optional trial objectives."
+    },
+    {
+      "key": "powered_starter_tactical",
+      "art": "Card Shuffle",
+      "name": "Low-curve opening",
+      "description": "Preview up to two legal exchanges for easier Normal Summons using cards already owned. Unlocked by completing a Campaign Trial."
+    },
+    {
       "key": "powered_corruption_take",
       "art": "powered_ember_reliquary.svg",
       "name": "Ember Reliquary",

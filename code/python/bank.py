@@ -58,6 +58,8 @@ def stock(items, run=None):
         items[:] = [item for item in items if item.get("id") != ITEM_ID]
         return
     account = _account(storage.profile())
+    if run is not None and run.get("history_mode") != "tag":
+        run["powered_bank_overview"] = account
     balance = account["coins"]
     interest = paths.merchant_interest(run or {}) if not (run or {}).get(RUN_RECEIPTS) else 0
     for item in items:
@@ -213,6 +215,7 @@ def install():
     original_read = storage.read
     original_random = random_cards.relic_allowed
     original_choose = choice_relics.choose_relic
+    original_view = TagCampaign.view
 
     @wraps(original_start)
     def start(run, rng=None):
@@ -267,6 +270,7 @@ def install():
         result = original_reward(run, value, rng)
         if applied != current:
             _put(profile, applied)
+        run["powered_bank_overview"] = bank_ledger.summary(applied)
         run[RUN_RECEIPTS] = sequence + 1
         result["banked"] = banked
         return result
@@ -410,12 +414,19 @@ def install():
     def random_relic(run, key):
         return key not in RESPONSES and key not in MANUAL_CHOICES and key not in DEPOSIT_CHOICES and original_random(run, key)
 
+    @wraps(original_view)
+    def view(room, seat):
+        result = original_view(room, seat)
+        result["run"]["powered_bank_overview"] = _account(room.profiles[seat])
+        return result
+
     start._powered_bank = True
     mod_hooks.run_started = start
     storage.record_run_start = record
     storage.merge_room_profile = merge
     storage.read = read
     mod_events.reward = reward
+    TagCampaign.view = view
     choice_relics.choose_relic = choose
     TagCampaign.__init__ = tag_init
     TagCampaign.apply = apply

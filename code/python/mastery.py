@@ -287,7 +287,7 @@ def _start(game, run, rng=random):
         elif catalog != "off":
             _millennium_offer(run)
 
-    mode = config.get("mastery_quick_start", "fast")
+    mode = config.get("mastery_quick_start", "fast").removesuffix("_trials")
     if mode == "off" or content.fixed_deck(run):
         return
     if not quick:

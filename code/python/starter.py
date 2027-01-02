@@ -3,7 +3,7 @@
 from collections import Counter
 from copy import deepcopy
 
-from . import deck_fit, mastery
+from . import deck_fit, mastery, trials
 
 STATE = "powered_starter_deck"
 TITLE = "Choose a starter deck"
@@ -12,11 +12,12 @@ RELIABLE = "powered_starter_reliable"
 SIGNATURE = "powered_starter_signature"
 TOOLBOX = "powered_starter_toolbox"
 SUPPLEMENT = "powered_starter_supplement"
+TACTICAL = "powered_starter_tactical"
 CONFIRM = "powered_starter_confirm"
 BACK = "powered_starter_back"
-CHOICES = {BASELINE, RELIABLE, SIGNATURE, TOOLBOX, SUPPLEMENT, CONFIRM, BACK}
+CHOICES = {BASELINE, RELIABLE, SIGNATURE, TOOLBOX, SUPPLEMENT, TACTICAL, CONFIRM, BACK}
 NAMES = {BASELINE: "Original deck", RELIABLE: "Reliable opening", SIGNATURE: "Signature support",
-         TOOLBOX: "Toolbox opening", SUPPLEMENT: "Starter pack supplement"}
+         TOOLBOX: "Toolbox opening", SUPPLEMENT: "Starter pack supplement", TACTICAL: "Low-curve opening"}
 
 
 def begin(game, run):
@@ -84,6 +85,12 @@ def _trial(game, run, key):
         mastery._signature_deck(game, trial)
     elif key == TOOLBOX:
         mastery._toolbox_deck(game, trial)
+    elif key == TACTICAL:
+        import storage
+
+        if not trials.unlocked(storage.profile()):
+            return None
+        _low_curve(game, trial)
     elif key == SUPPLEMENT:
         card = _supplement(game, trial)
         if card is None:
@@ -91,6 +98,34 @@ def _trial(game, run, key):
     if game.validate(trial):
         return None
     return {"selected": trial["selected"], "card": card}
+
+
+def _low_curve(game, run):
+    pool = run["pool"]
+    selected = set(run["selected"])
+    locked = set(run.get("guaranteed", ())) | set(run.get("golden_cards") or ())
+    locked.add(run.get("golden_card"))
+    marks = run.get("card_marks") or {}
+
+    def data(index):
+        return game.BY_ID.get(pool[index], {}).get("data", {})
+
+    incoming = [i for i in range(len(pool)) if i not in selected and not game.is_extra(pool[i])
+                and data(i).get("type", 0) & 1 and 1 <= data(i).get("level", 0) <= 4
+                and marks.get(str(pool[i])) != -1]
+    incoming.sort(key=lambda i: (-data(i).get("attack", 0), i))
+    outgoing = [i for i in sorted(selected) if pool[i] not in locked and marks.get(str(pool[i])) != 1
+                and not game.is_extra(pool[i]) and data(i).get("type", 0) & 1 and data(i).get("level", 0) > 4]
+    for index in outgoing[:2]:
+        for candidate in incoming:
+            if candidate in selected:
+                continue
+            revised = selected - {index} | {candidate}
+            run["selected"] = sorted(revised)
+            if not game.validate(run):
+                selected = revised
+                break
+        run["selected"] = sorted(selected)
 
 
 def queue(game, run):
@@ -106,7 +141,7 @@ def queue(game, run):
     options = [BASELINE]
     summaries = {BASELINE: _describe(game, run, base)}
     seen = {_deck_identity(run, base)}
-    for key in (RELIABLE, SIGNATURE, TOOLBOX, SUPPLEMENT):
+    for key in (RELIABLE, SIGNATURE, TOOLBOX, TACTICAL, SUPPLEMENT):
         plan = _trial(game, run, key)
         if plan:
             identity = _deck_identity(run, plan)

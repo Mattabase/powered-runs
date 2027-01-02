@@ -26,7 +26,8 @@ def install():
         lead = players[0]
         rest_state = lead.get(rest.STATE) or {}
         if (lead.get("relic_offer") or rest_state.get("preview") or rest_state.get("bargain")
-                or lead.get(tablet.PROPOSAL) or lead.get(bank.TAG_PROPOSAL) or mystery_gamble_pending(lead) or native_choice_pending(players)):
+                or lead.get(tablet.PROPOSAL) or lead.get("powered_unfusion_proposal")
+                or lead.get(bank.TAG_PROPOSAL) or mystery_gamble_pending(lead) or native_choice_pending(players)):
             return
         paths._queue(lead)
         rest._queue(lead, players)

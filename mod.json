@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.28.1",
+  "version": "0.29.1",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -501,6 +501,14 @@
         {
           "value": "choose_style",
           "label": "Choose an opening deck style per run"
+        },
+        {
+          "value": "fast_trials",
+          "label": "Build deck and skip pack animations · Optional Campaign Trials"
+        },
+        {
+          "value": "choose_style_trials",
+          "label": "Choose an opening deck style · Optional Campaign Trials"
         },
         {
           "value": "off",
