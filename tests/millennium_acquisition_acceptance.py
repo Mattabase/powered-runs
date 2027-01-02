@@ -26,6 +26,14 @@ def select(run):
                  if key in options), options[0])
 
 
+def accept_rewards(run, accept):
+    while (offer := run.get("reward_slots") or {}).get("pending"):
+        slot = None
+        if offer.get("kind") == "deck":
+            slot = len(offer["choices"]) - 1 if (offer.get("powered_forge_pick") or offer.get("powered_evolution_pick")) else 0
+        accept(slot)
+
+
 def choices(players, apply, shared):
     for _ in range(45):
         for seat, player in enumerate(players):
@@ -54,7 +62,7 @@ for _ in range(run_timeline.length(solo)):
     duel_id = f"natural-solo-{solo['round']}"
     solo.update(stage="duel", opponent=opponent, duel={"id": duel_id})
     campaign.finish_duel(solo, {"protocol": 1, "id": duel_id, "winner": 0, "lp": 8000}, rng)
-    reward_slots.settle(solo)
+    accept_rewards(solo, lambda slot: reward_slots.accept(solo, slot))
     choices([solo], lambda _, key: choice_relics.choose_relic(solo, key, rng), solo)
     if owned(solo) == set(mastery.ITEMS):
         break
@@ -76,8 +84,8 @@ for _ in range(run_timeline.length(room.players[0])):
         player.update(stage="duel", opponent=opponent, duel={"id": f"natural-tag-{room.shared['round']}-{seat}"})
     room.phase = "duel"
     room.finish(0, 8000, [])
-    for player in room.players:
-        reward_slots.settle(player)
+    for seat, player in enumerate(room.players):
+        accept_rewards(player, lambda slot: room.apply(seat, "reward-accept", slot))
     room.try_leave()
     choices(room.players, apply, room.shared)
     if owned(room.shared) == set(mastery.ITEMS):
