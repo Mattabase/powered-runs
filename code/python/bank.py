@@ -504,8 +504,8 @@ def install():
         result = original_reward(run, value, rng)
         if applied != current:
             _put(profile, applied)
-        run["powered_bank_overview"] = bank_ledger.summary(applied)
         run[RUN_RECEIPTS] = sequence + 1
+        stock((), run)
         result["banked"] = banked
         return result
 

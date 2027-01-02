@@ -843,7 +843,7 @@ function showBank(api) {
         })).then(result => { if (result?.saved) saved = receipt; }, () => {}).finally(() => { pending = false; });
       }
     }
-    const anchor = document.querySelector('.tag-shop .tag-shop-turn, [data-mod-menu-button="powered-runs:bank"], [data-mod-menu-button="bank"]');
+    const anchor = document.querySelector('.tag-shop-turn, [data-mod-menu-button="powered-runs:bank"], [data-mod-menu-button="bank"]');
     const existing = document.querySelector("[data-powered-bank-shop]");
     const bank = run?.powered_bank_shop;
     if (!anchor || !bank) {
