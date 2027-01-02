@@ -31,7 +31,7 @@ def _mark(campaign):
             "round": round_index,
             "loop": campaign.shared.get("loop", 0),
             "opponents": marked,
-            "service": options.get("tag_workshop_service", "varied").removesuffix("_expeditions_off").split("_mystery_", 1)[0],
+            "service": options.get("tag_workshop_service", "varied").removesuffix("_reliquary_off").removesuffix("_expeditions_off").split("_mystery_", 1)[0],
         }
 
 

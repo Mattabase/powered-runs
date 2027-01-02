@@ -2,7 +2,7 @@
 
 from functools import wraps
 
-from . import bargains, card_work, deck_fit, paths, pending_choices
+from . import bargains, card_work, corruption, deck_fit, paths, pending_choices
 
 TITLE = "Rest stop · Choose one"
 HEAL = "powered_rest_heal"
@@ -14,7 +14,7 @@ LABEL = " · Rest stop after win"
 
 def _is_rest(offer):
     title = (offer or {}).get("title", "").replace("\u00c2\u00b7", "\u00b7")
-    return title == TITLE or title.startswith((card_work.PREVIEW, bargains.PREVIEW))
+    return title == TITLE or title.startswith((card_work.PREVIEW, bargains.PREVIEW, corruption.TITLE))
 
 
 def label_routes(run, rewards):
@@ -32,6 +32,7 @@ def label_routes(run, rewards):
             label = row["label"].removesuffix(LABEL)
             row["label"] = label + LABEL if show and label else label
     bargains.label_routes(run, rewards)
+    corruption.label_routes(run, rewards)
 
 
 def _clear(run):
@@ -66,6 +67,7 @@ def _queue(run, team=None):
         if any(card_work.team_plans(players, key, campaign)):
             options.append(key)
     options.extend(bargains.offers(run))
+    options.extend(key for key in corruption.SERVICES if corruption.terms(run, key))
     run["relic_offer"] = {"title": TITLE, "options": options, "rerolls_left": 0}
     run["relic_picks"] = 1
 
@@ -199,6 +201,42 @@ def _reply_bargain(run, team, seat, key):
         _queue(run, team)
 
 
+def _review_corruption(team, seat, key):
+    lead = team[0]
+    state = lead[STATE]
+    if key in corruption.SERVICES:
+        terms = corruption.terms(lead, key)
+        if terms is None:
+            raise ValueError("The Reliquary is unavailable.")
+        proposal = state["bargain"] = {"key": key, "terms": terms, "host_approved": False}
+        recipient = lead
+    else:
+        proposal = state.get("bargain") or {}
+        if proposal.get("key") not in corruption.SERVICES or seat != int(proposal["host_approved"]):
+            raise ValueError("The Reliquary review has already closed.")
+        if key == corruption.DECLINE:
+            _clear(team[seat])
+            state.pop("bargain")
+            _queue(lead, team)
+            return
+        if seat == 0 and len(team) == 2:
+            _clear(lead)
+            proposal["host_approved"] = True
+            recipient = team[1]
+        else:
+            corruption.accept(team, proposal["key"], proposal["terms"])
+            state.pop("bargain")
+            for player in team:
+                player[STATE] = {**state, "pending": False, "choice": proposal["key"]}
+                _clear(player)
+                label_routes(player, player.get("route_rewards") or {})
+            return
+    suffix = (" · Host review" if recipient is lead else " · Teammate review") if len(team) == 2 else ""
+    recipient["relic_offer"] = {"title": corruption.offer_title(proposal) + suffix,
+                                "options": list(corruption.RESPONSES), "rerolls_left": 0}
+    recipient["relic_picks"] = 1
+
+
 def _settle(run, key, team, seat=0):
     import campaign
 
@@ -206,6 +244,9 @@ def _settle(run, key, team, seat=0):
     offer = player.get("relic_offer") or {}
     if not _pending(run) or not _is_rest(offer) or key not in offer.get("options", ()):
         raise ValueError("This rest stop choice has already closed.")
+    if key in corruption.CHOICES:
+        _review_corruption(team, seat, key)
+        return
     if key == card_work.CANCEL:
         run[STATE].pop("preview", None)
         for member in team:
@@ -281,7 +322,7 @@ def install():
 
     @wraps(original_choose)
     def choose(run, key, *args, **kwargs):
-        if key in CHOICES + bargains.CHOICES + card_work.CHOICES:
+        if key in CHOICES + bargains.CHOICES + card_work.CHOICES + corruption.CHOICES:
             _settle(run, key, [run])
             return key
         picked = original_choose(run, key, *args, **kwargs)
@@ -316,8 +357,8 @@ def install():
 
     @wraps(original_apply)
     def action(room, seat, name, value):
-        if name == "relic-pick" and value in CHOICES + bargains.CHOICES + bargains.RESPONSES + card_work.CHOICES:
-            if room.phase != "shop" or (seat != 0 and value not in bargains.RESPONSES + (card_work.CONFIRM, card_work.CANCEL, card_work.NEXT, card_work.PASS)):
+        if name == "relic-pick" and value in CHOICES + bargains.CHOICES + bargains.RESPONSES + card_work.CHOICES + corruption.CHOICES:
+            if room.phase != "shop" or (seat != 0 and value not in bargains.RESPONSES + corruption.RESPONSES + (card_work.CONFIRM, card_work.CANCEL, card_work.NEXT, card_work.PASS)):
                 raise ValueError("The host confirms the team's rest stop choice.")
             paths.require_idle_trade(room)
             _settle(room.players[0], value, room.players, seat)
@@ -333,7 +374,7 @@ def install():
 
     @wraps(original_random)
     def random_relic(run, key):
-        return key not in CHOICES + bargains.CHOICES + bargains.RESPONSES + card_work.CHOICES and original_random(run, key)
+        return key not in CHOICES + bargains.CHOICES + bargains.RESPONSES + card_work.CHOICES + corruption.CHOICES and original_random(run, key)
 
     @wraps(original_view)
     def view(room, seat):

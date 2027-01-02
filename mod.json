@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.26.1",
+  "version": "0.27.0",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -213,6 +213,14 @@
         {
           "value": "rich_mystery_off_expeditions_off",
           "label": "40 team coins · Mysteries off · Expeditions off"
+        },
+        {
+          "value": "rich_reliquary_off",
+          "label": "40 team coins · Powerful mysteries · Ember Reliquary off"
+        },
+        {
+          "value": "varied_mystery_standard_reliquary_off",
+          "label": "Coins and repair on separate routes · Standard mysteries · Ember Reliquary off"
         }
       ]
     },

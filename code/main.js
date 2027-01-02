@@ -367,6 +367,10 @@ function showCharacterMastery(api) {
 const SERVICE_ACTIONS = Object.freeze({
   powered_bargain_blood: "Choose bargain",
   powered_bargain_rival: "Choose bargain",
+  powered_corruption_take: "Review Reliquary",
+  powered_corruption_purify: "Review purification",
+  powered_corruption_approve: "Approve",
+  powered_corruption_decline: "Back to rest",
   powered_bank_tag_agree: "Approve deposit",
   powered_bank_tag_25: "Review 25 each",
   powered_bank_tag_50: "Review 50 each",
@@ -493,6 +497,20 @@ export function adaptServiceChoices(dialog) {
   const reroll = offer.querySelector(':scope > footer button[data-do="relic-pick-reroll"]:disabled');
   if (reroll?.parentElement.children.length === 1) reroll.parentElement.remove();
   if (summary) showBargainSummary(offer, heading, summary);
+  if (buttons.some(button => button.dataset.relic === "powered_corruption_approve")) {
+    const review = document.createElement("p");
+    review.textContent = heading?.textContent.endsWith("Host review")
+      ? "Approve to send these terms to your teammate."
+      : heading?.textContent.endsWith("Teammate review")
+        ? "Your teammate approved. Approve to apply the terms to the team."
+        : "Confirm to use this rest stop.";
+    offer.prepend(review);
+    for (const button of buttons) {
+      for (const child of button.parentElement.children) {
+        if (child !== button) child.style.setProperty("display", "none", "important");
+      }
+    }
+  }
 }
 
 function showServiceChoices() {
@@ -901,7 +919,18 @@ function mountTabletAltar(api, run) {
 }
 
 function mountOwnedTablet(api, run) {
-  const results = Array.isArray(run?.powered_tablet_results) ? run.powered_tablet_results : [];
+  const results = Array.isArray(run?.powered_tablet_results) ? [...run.powered_tablet_results] : [];
+  const reliquary = run?.powered_ember_reliquary;
+  if (reliquary) {
+    const status = reliquary.purified ? "Purified"
+      : reliquary.qualified ? "Purification available at the next rest stop"
+        : "Win while cursed with at least 4,000 LP to unlock purification at rest";
+    const drawback = reliquary.purified ? "" : ` · Enemies start with +${reliquary.enemy_lp.toLocaleString()} LP`;
+    results.push({
+      id: "powered_ember_reliquary_owned", name: "Ember Reliquary", kind: "reliquary",
+      power: `+${reliquary.coins} coins after each win${drawback}`, status,
+    });
+  }
   for (const ledger of document.querySelectorAll("dialog[open] .relic-ledger")) {
     const grid = ledger.querySelector(".relic-icon-grid");
     const details = ledger.querySelector(".relic-ledger-detail");
@@ -914,12 +943,17 @@ function mountOwnedTablet(api, run) {
     ledger.dataset.poweredTabletLedger = sig;
     ledger.querySelectorAll("[data-powered-tablet-owned]").forEach(node => node.remove());
     if (!results.length) continue;
-    const group = document.createElement("h4");
-    group.className = "relic-grid-label";
-    group.dataset.poweredTabletOwned = "";
-    group.textContent = "Millennium Tablet fusions";
-    grid.append(group);
+    let section = "";
     for (const entry of results) {
+      const label = entry.kind === "reliquary" ? "Ember Reliquary" : "Millennium Tablet fusions";
+      if (section !== label) {
+        section = label;
+        const group = document.createElement("h4");
+        group.className = "relic-grid-label";
+        group.dataset.poweredTabletOwned = "";
+        group.textContent = section;
+        grid.append(group);
+      }
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.relicPick = entry.id;
@@ -936,7 +970,17 @@ function mountOwnedTablet(api, run) {
       detail.dataset.relicCard = entry.id;
       detail.dataset.poweredTabletOwned = "";
       detail.hidden = true;
-      detail.append(tabletPanel(api,entry,"owned",entry.id));
+      if (entry.kind === "reliquary") {
+        const name = document.createElement("h3");
+        name.textContent = entry.name;
+        const power = document.createElement("p");
+        power.textContent = entry.power;
+        const status = document.createElement("p");
+        status.textContent = entry.status;
+        detail.append(tabletIcon(api,entry.id,"seal",entry.name),name,power,status);
+      } else {
+        detail.append(tabletPanel(api,entry,"owned",entry.id));
+      }
       details.append(detail);
     }
   }

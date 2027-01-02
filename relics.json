@@ -210,6 +210,36 @@
       "description": "Return to the rest choices without accepting a penalty or spending the stop."
     },
     {
+      "key": "powered_corruption_take",
+      "art": "powered_ember_reliquary.svg",
+      "name": "Ember Reliquary",
+      "description": "Review a persistent relic. Earn coins after each win, but strengthen the opponent until you earn purification."
+    },
+    {
+      "key": "powered_corruption_purify",
+      "art": "powered_ember_reliquary.svg",
+      "name": "Purify the Ember Reliquary",
+      "description": "Use this rest stop to remove its drawback. Keep the relic and the coin reward."
+    },
+    {
+      "key": "powered_corruption_approve",
+      "art": "powered_ember_reliquary.svg",
+      "name": "Confirm Reliquary terms",
+      "description": "In Tag, both teammates must approve before these terms apply."
+    },
+    {
+      "key": "powered_corruption_decline",
+      "art": "Reload",
+      "name": "Return to the rest stop",
+      "description": "Leave the Reliquary unchanged and keep the rest stop choice."
+    },
+    {
+      "key": "powered_ember_reliquary_owned",
+      "art": "powered_ember_reliquary.svg",
+      "name": "Ember Reliquary",
+      "description": "Earn a coin reward after each win. Defeat an opponent while cursed with at least 4,000 LP to unlock purification at rest."
+    },
+    {
       "key": "powered_rest_upgrade",
       "art": "Level Up!",
       "name": "Upgrade a monster",

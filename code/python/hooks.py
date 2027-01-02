@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions, duel_contracts, expedition
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions, duel_contracts, expedition, corruption
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -112,6 +112,7 @@ def on_cards_installed(game):
     scout.install()
     duel_contracts.install()
     expedition.install()
+    corruption.install()
     path_perks.install(game)
 
 
@@ -119,4 +120,4 @@ def on_cards_installed(game):
 
 
 def on_relic_allowed(run, key):
-    return key not in tablet.RESULT_IDS and key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES
+    return key not in tablet.RESULT_IDS and key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES and key not in corruption.CHOICES and key != corruption.RELIC
