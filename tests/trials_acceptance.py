@@ -119,12 +119,27 @@ assert room.phase == "complete"
 assert room.players[0][trials.STATE]["status"] == "complete"
 assert trials.HOLD in trials.unlocked(room.profiles[0])
 assert trials.HOLD not in trials.unlocked(room.profiles[1])
-for seat, player in enumerate(room.players):
-    assert player["last_rewards"]["Expedition complete"] == expedition.COINS
-    with room.scope(seat):
-        rows = [row for row in storage.profile()["run_history"]
-                if row["id"] == f"{player['history_id']}:{player.get('loop', 0)}"]
-    assert len(rows) == 1
-    assert rows[0]["gold"] == room.shared["gold"]
-    assert rows[0]["timeline"][-1]["coins"] == player["last_gold"]
-print("PASS optional Trial entry, threshold, loss, skipped round, complete and account merge")
+
+
+def check_archives(tag, result):
+    for seat, player in enumerate(tag.players):
+        with tag.scope(seat):
+            rows = [row for row in storage.profile()["run_history"]
+                    if row["id"] == f"{player['history_id']}:{player.get('loop', 0)}"]
+        assert len(rows) == 1
+        assert rows[0]["result"] == result
+        assert rows[0]["gold"] == tag.shared["gold"]
+        assert rows[0]["timeline"][-1]["coins"] == player["last_gold"]
+
+
+assert all(player["last_rewards"]["Expedition complete"] == expedition.COINS for player in room.players)
+check_archives(room, "complete")
+
+lost = TagCampaign([0, 1], [profile, profile], seed=585, easy=False)
+for seat, player in enumerate(lost.players):
+    player.update(stage="duel", opponent=player["routes"][seat], duel={"id": f"trial-tag-loss-{seat}", "round": 0})
+lost.phase = "duel"
+lost.finish(1, 0, [])
+assert lost.phase == "gameover"
+check_archives(lost, "lost")
+print("PASS Trial qualification, account merge and both seats' terminal Tag archives")
