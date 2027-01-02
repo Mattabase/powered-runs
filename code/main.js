@@ -521,11 +521,15 @@ function showServiceChoices() {
   refresh();
 }
 
-export function forgeReceiptContinuation(dialog, run, handled) {
+function pendingForgeReceipt(run) {
   const offer = run?.reward_slots;
   const receipt = run?.duel?.id;
-  if (!receipt || offer?.duel !== receipt || offer.kind !== "deck"
-      || !offer.pending || !(offer.powered_forge_pick || offer.powered_evolution_pick)) return null;
+  return receipt && offer?.duel === receipt && offer.kind === "deck"
+    && offer.pending && (offer.powered_forge_pick || offer.powered_evolution_pick) ? receipt : null;
+}
+
+export function forgeReceiptContinuation(dialog, run, handled) {
+  if (!pendingForgeReceipt(run)) return null;
   const tally = dialog.querySelector(".reward-tally");
   const next = dialog.querySelector('.reward-tally button[data-do="reward-slots"]');
   if (!tally || !next || next.disabled || handled.has(tally)) return null;
@@ -536,14 +540,36 @@ export function forgeReceiptContinuation(dialog, run, handled) {
 
 function continueForgeRewards(api) {
   const handled = new WeakSet();
+  let continued = null;
   const refresh = () => {
-    const dialog = document.querySelector("dialog[open] .reward-tally")?.closest("dialog");
     const run = api.state?.()?.run;
-    if (dialog) forgeReceiptContinuation(dialog, run, handled)?.click();
-    if (run?.reward_slots?.powered_evolution_pick) {
-      const heading = document.querySelector("dialog[open]:has(.reward-screen.engine-rewards) h2");
-      if (heading?.textContent === "Victory deck choice") heading.textContent = "Deck evolution";
+    const receipt = pendingForgeReceipt(run);
+    if (!receipt) {
+      continued = null;
+      return;
     }
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog) {
+      forgeReceiptContinuation(dialog, run, handled)?.click();
+      if (run.reward_slots.powered_evolution_pick) {
+        const heading = dialog.querySelector(".reward-screen.engine-rewards") && dialog.querySelector("h2");
+        if (heading?.textContent === "Victory deck choice") heading.textContent = "Deck evolution";
+      }
+      return;
+    }
+    // The Solo reward-accept handler closes the modal before it redraws the
+    // shop. A queued second picker has no automatic shop entry point there.
+    const shop = document.querySelector(".page.shop-compact, .page.closed-shop-page");
+    const step = receipt + (run.reward_slots.powered_evolution_pick ? ":evolution" : ":forge");
+    if (!shop || run.history_mode === "tag" || run.stage !== "shop" || continued === step) return;
+    continued = step;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.hidden = true;
+    open.dataset.do = "reward-slots";
+    shop.append(open);
+    open.click();
+    open.remove();
   };
   new MutationObserver(refresh).observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ["open"],
