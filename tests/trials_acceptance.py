@@ -12,6 +12,7 @@ import mod_events
 import reward_slots
 import run_timeline
 import storage
+from tag_campaign import TagCampaign
 from mods.m_powered_runs import trials
 
 options = mod_events.options()["powered-runs"]
@@ -77,4 +78,39 @@ for visit in range(run_timeline.length(fresh)):
 assert fresh["stage"] == "complete"
 assert fresh[trials.STATE]["status"] == "complete"
 assert trials.HOLD in trials.unlocked(storage.profile())
+
+profile = storage.profile()
+profile.pop(trials.PROFILE, None)
+room = TagCampaign([0, 1], [profile, profile], seed=584, easy=False)
+for seat, player in enumerate(room.players):
+    for _ in range(12):
+        offer = player.get("relic_offer")
+        if not offer:
+            break
+        offered = offer["options"]
+        key = (trials.HOLD if seat == 0 else trials.SKIP) if offer["title"] == trials.TITLE else next(
+            (key for key in offered if key.endswith("_confirm")), offered[0])
+        room.apply(seat, "relic-pick", key)
+assert room.players[0][trials.STATE]["status"] == "active"
+assert room.players[1][trials.STATE]["status"] == "skipped"
+for visit in range(run_timeline.length(room.players[0])):
+    room.routes()
+    for seat, player in enumerate(room.players):
+        player.update(stage="duel", opponent=player["routes"][seat], duel={"id":f"trial-tag-{visit}-{seat}","round":visit})
+    room.phase = "duel"
+    room.finish(0, 8000, [])
+    if room.phase == "shop":
+        for seat, player in enumerate(room.players):
+            for _ in range(6):
+                offer = player.get("reward_slots") or {}
+                if not offer.get("pending"):
+                    break
+                room.apply(seat, "reward-accept", len(offer["choices"]) - 1 if offer.get("kind") == "deck" else None)
+        room.leave_shop()
+    if visit == 4:
+        room = TagCampaign.restore(room.checkpoint())
+assert room.phase == "complete"
+assert room.players[0][trials.STATE]["status"] == "complete"
+assert trials.HOLD in trials.unlocked(room.profiles[0])
+assert trials.HOLD not in trials.unlocked(room.profiles[1])
 print("PASS optional Trial entry, threshold, loss, skipped round, complete and account merge")

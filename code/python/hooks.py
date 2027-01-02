@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions, duel_contracts, expedition, corruption, evolution, trials, unfusion, dashboard
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions, duel_contracts, expedition, corruption, evolution, trials, unfusion, dashboard, native_fusion
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -115,6 +115,7 @@ def on_cards_installed(game):
     corruption.install()
     evolution.install(game)
     trials.install(game)
+    native_fusion.install()
     unfusion.install()
     dashboard.install()
     path_perks.install(game)
@@ -124,4 +125,4 @@ def on_cards_installed(game):
 
 
 def on_relic_allowed(run, key):
-    return key not in tablet.RESULT_IDS and key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES and key not in corruption.CHOICES and key != corruption.RELIC and key not in trials.CHOICES and key not in unfusion.CHOICES
+    return key not in tablet.RESULT_IDS and key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES and key not in corruption.CHOICES and key != corruption.RELIC and key not in trials.CHOICES and (key not in unfusion.CHOICES or key in native_fusion.RECIPES)

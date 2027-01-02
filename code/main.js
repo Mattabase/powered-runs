@@ -480,7 +480,8 @@ export function adaptServiceChoices(dialog) {
   const options = offer.querySelector(":scope > .relic-offer-options");
   const buttons = [...(options?.querySelectorAll('button[data-do="relic-pick"][data-relic]') || [])];
   if (!prompt || !/^Choose \d+ relics? to keep for this run\.$/.test(prompt.textContent.trim()) || !buttons.length) return;
-  const labels = buttons.map(button => serviceAction(button.dataset.relic));
+  const unfusion = /^(Unfuse a Tablet relic|Relic fusion service)/.test(dialog.querySelector("h2")?.textContent || "");
+  const labels = buttons.map(button => serviceAction(button.dataset.relic) || (unfusion ? "Review materials" : ""));
   if (labels.some(label => !label) || buttons.some(button => button.parentElement.tagName !== "ARTICLE")) return;
 
   const heading = dialog.querySelector("h2");
@@ -500,7 +501,7 @@ export function adaptServiceChoices(dialog) {
       if (/^Shop price\s+\d/.test(price.textContent.trim())) price.remove();
     }
     button.textContent = labels[index];
-    if (summary) {
+    if (summary || (unfusion && buttons.some(choice => choice.dataset.relic === "powered_unfusion_approve"))) {
       for (const child of article.children) {
         if (child !== button) child.hidden = true;
       }
@@ -664,6 +665,22 @@ export function pendingVictoryChoices(run) {
   return steps;
 }
 
+export function ownedEffectRows(run, content) {
+  const rows = [];
+  for (const id of new Set(run?.artifacts || [])) {
+    const info = content?.artifacts?.[id];
+    if (typeof info?.[0] === "string" && typeof info?.[2] === "string" && info[2].trim()) {
+      rows.push([info[0], info[2]]);
+    }
+  }
+  const ember = run?.powered_ember_reliquary;
+  if (ember && Number.isFinite(ember.coins) && Number.isFinite(ember.enemy_lp)) {
+    rows.push(["Ember Reliquary", `+${ember.coins} coins per win`
+      + (ember.purified ? " · Purified" : ` · Opponent starts with +${ember.enemy_lp.toLocaleString()} LP`)]);
+  }
+  return rows;
+}
+
 function showRewardQueue(api) {
   const refresh = () => {
     const tally = document.querySelector("dialog[open] .reward-tally:not([hidden])");
@@ -704,7 +721,7 @@ function showRunDashboard(api) {
     launch.addEventListener("click", () => {
       if (document.querySelector("dialog[open]")) return;
       const panel = document.createElement("dialog");
-      panel.style.cssText = "max-width:min(34rem,90vw);max-height:80vh;overflow:auto";
+      panel.style.cssText = "width:min(36rem,90vw);max-height:82vh;overflow:auto;border:1px solid #576574;border-radius:.8rem;padding:1rem;background:#172631;color:#edf1f4;box-shadow:0 1rem 4rem #0009";
       panel.setAttribute("aria-labelledby", "powered-run-dashboard-heading");
       const heading = document.createElement("h2");
       heading.id = "powered-run-dashboard-heading";
@@ -714,14 +731,43 @@ function showRunDashboard(api) {
       close.textContent = "Close overview";
       close.addEventListener("click", () => panel.close());
       const list = document.createElement("dl");
-      for (const [label, value] of runDashboard(api.state?.(), api.content?.())) {
+      list.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.55rem;margin:.8rem 0";
+      const state = api.state?.(), content = api.content?.();
+      for (const [label, value] of runDashboard(state, content)) {
+        const card = document.createElement("div");
+        card.style.cssText = "padding:.65rem .8rem;border:1px solid #486071;border-radius:.55rem;background:#203542;min-width:0";
         const term = document.createElement("dt");
+        term.style.cssText = "color:#b8ccd5;font-size:.86em;font-weight:600";
         const detail = document.createElement("dd");
+        detail.style.cssText = "margin:.3rem 0 0;overflow-wrap:anywhere";
+        if (/wallet|savings|Mastery|Tablet/i.test(label)) detail.style.fontWeight = "700";
         term.textContent = label;
         detail.textContent = value;
-        list.append(term, detail);
+        card.append(term, detail);
+        list.append(card);
       }
-      panel.append(heading, list, close);
+      panel.append(heading, list);
+      const effects = ownedEffectRows(state?.run, content);
+      if (effects.length) {
+        const group = document.createElement("details");
+        group.style.cssText = "margin:.7rem 0;padding:.7rem .85rem;border:1px solid #486071;border-radius:.55rem";
+        const label = document.createElement("summary");
+        label.textContent = `Owned relic effects · ${effects.length}`;
+        const rows = document.createElement("dl");
+        rows.style.cssText = "display:grid;gap:.3rem;margin:.65rem 0 0";
+        for (const [name, effect] of effects) {
+          const term = document.createElement("dt");
+          term.textContent = name;
+          term.style.fontWeight = "700";
+          const detail = document.createElement("dd");
+          detail.style.cssText = "margin:0 0 .45rem;color:#d4e0e6;white-space:pre-line";
+          detail.textContent = effect;
+          rows.append(term, detail);
+        }
+        group.append(label, rows);
+        panel.append(group);
+      }
+      panel.append(close);
       panel.addEventListener("close", () => {
         panel.remove();
         if (launch.isConnected) launch.focus();
@@ -743,7 +789,38 @@ function showShopUnfusion(api) {
     const row = document.querySelector('.shop-layout, .tag-shop-turn, button[data-tag="shop-lock"][data-intent="next"]');
     const existing = document.querySelector("[data-powered-unfusion-shop]");
     const offer = run?.relic_offer;
-    const reviewing = offer?.title?.startsWith("Unfuse a Tablet relic");
+    const reviewing = /^(Unfuse a Tablet relic|Relic fusion service)/.test(offer?.title || "");
+    const review = run?.powered_unfusion_proposal?.entry;
+    const modal = document.querySelector("dialog[open]");
+    const body = modal?.querySelector(".relic-offer");
+    if (reviewing && review && body?.querySelector('[data-relic="powered_unfusion_approve"]')
+        && !body.querySelector("[data-powered-unfusion-review]")) {
+      const terms = document.createElement("section");
+      terms.dataset.poweredUnfusionReview = "";
+      terms.style.cssText = "padding:.75rem;margin:.5rem 0;background:#173342;border:1px solid #586d75;border-radius:.5rem";
+      terms.append(tabletFlow(api, review, review.id, review.operation !== "refuse"));
+      const detail = document.createElement("p");
+      detail.textContent = review.kind === "native"
+        ? (review.operation === "refuse" ? "Recombine the recorded parts. This grants no repeat fusion reward."
+          : "Return the recorded parts. Automatic re-fusion waits for your approval.")
+        : "Release the binding. Your current Millennium Pieces stay in your inventory.";
+      const cost = document.createElement("strong");
+      cost.textContent = "No coin cost";
+      if (review.power) {
+        const power = document.createElement("p");
+        power.textContent = "Power removed · " + review.power;
+        terms.append(power);
+      }
+      const heading = modal.querySelector("h2");
+      if (heading) heading.textContent = (review.operation === "refuse" ? "Re-fuse " : "Unfuse ") + review.name;
+      const consent = document.createElement("p");
+      consent.textContent = run.history_mode === "tag"
+        ? (run.powered_unfusion_host ? "Approve to send these terms to your teammate."
+          : "Your teammate approved. Confirm to apply the change for the team.")
+        : "Confirm to apply this shop change.";
+      terms.append(detail, consent, cost);
+      body.prepend(terms);
+    }
     if (!reviewing) shown = null;
     if (row && reviewing && run.history_mode !== "tag" && !document.querySelector("dialog[open]")
         && shown !== offer.title) {
@@ -758,7 +835,8 @@ function showShopUnfusion(api) {
     }
     const visit = run?.powered_unfusion_visit;
     const used = visit?.[0] === (run?.loop || 0) && visit?.[1] === run?.round;
-    const visible = row && run?.stage === "shop" && run.powered_tablet_results?.length
+    const eligible = run?.powered_tablet_results?.length || run?.powered_unfusion_native?.length;
+    const visible = row && run?.stage === "shop" && (eligible || run.powered_unfusion_unsupported)
       && (run.history_mode !== "tag" || run.powered_unfusion_host)
       && !used && !reviewing && !run.powered_unfusion_proposal;
     if (!visible) {
@@ -771,8 +849,10 @@ function showShopUnfusion(api) {
     open.dataset.poweredUnfusionShop = "";
     open.dataset.do = "relic-pick";
     open.dataset.relic = "powered_unfusion_open";
-    open.textContent = "Unfuse relic";
-    open.title = "Review eligible Millennium Tablet fusions";
+    open.textContent = run.powered_unfusion_native?.some(entry => entry.operation === "refuse")
+      ? "Unfuse or re-fuse relic" : "Unfuse relic";
+    open.disabled = !eligible;
+    open.title = eligible ? "Review recorded fusion materials" : "These fusions lack an eligible material and effect receipt.";
     row.before(open);
   };
   new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
@@ -1082,7 +1162,7 @@ function tabletIcon(api, id, kind, name) {
   return icon;
 }
 
-function tabletFlow(api, recipe, resultId) {
+function tabletFlow(api, recipe, resultId, reverse = false) {
   const flow = document.createElement("div");
   flow.style.cssText = "display:flex;align-items:center;gap:.45em;flex-wrap:wrap;margin:.35em 0";
   const card = (id, kind, name) => {
@@ -1091,11 +1171,12 @@ function tabletFlow(api, recipe, resultId) {
     tile.append(tabletIcon(api,id,kind,name), name);
     return tile;
   };
+  if (reverse) flow.append(card(resultId || recipe.id, "seal", recipe.name), " → ");
   for (const [index, input] of recipe.inputs.entries()) {
     if (index) flow.append(" + ");
     flow.append(card(input.id, input.kind, input.name));
   }
-  flow.append(" → ", card(resultId || recipe.id, "seal", recipe.name));
+  if (!reverse) flow.append(" → ", card(resultId || recipe.id, "seal", recipe.name));
   return flow;
 }
 
