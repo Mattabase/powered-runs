@@ -288,7 +288,11 @@ def _start(game, run, rng=random):
             _millennium_offer(run)
 
     mode = config.get("mastery_quick_start", "fast")
-    if not quick or mode == "off" or content.fixed_deck(run):
+    if mode == "off" or content.fixed_deck(run):
+        return
+    if not quick:
+        from . import starter
+        starter.begin(game, run)
         return
     original_selection = run["selected"][:]
     game.auto_deck(run)
@@ -316,6 +320,8 @@ def install(game):
     import random_cards
     import storage
 
+    from . import starter
+
     previous_start = mod_hooks.run_started
     if getattr(previous_start, "_powered_mastery", False):
         return
@@ -330,6 +336,8 @@ def install(game):
     def choose(run, key, rng=random):
         if key in QUICK_CHOICES:
             return _opening_style(game, run, key)
+        if key in starter.CHOICES:
+            return starter.choose(game, run, key)
         offer = run.get("relic_offer") or {}
         result = previous_choose(run, key, rng)
         if offer.get("powered_starter") and offer.get("title") == REGULAR_TITLE:
@@ -339,6 +347,7 @@ def install(game):
             if run.pop(PENDING_ITEM, False):
                 _millennium_offer(run)
         _queue_opening_style(run)
+        starter.queue(game, run)
         return result
 
     def refresh(run, rng):
@@ -352,11 +361,12 @@ def install(game):
             if run.pop(PENDING_ITEM, False):
                 _millennium_offer(run)
             _queue_opening_style(run)
+            starter.queue(game, run)
         return True
 
     @wraps(previous_gained)
     def gained(run, key, rng=random):
-        if key in QUICK_CHOICES:
+        if key in QUICK_CHOICES or key in starter.CHOICES:
             return
         if not refresh(run, rng):
             return previous_gained(run, key, rng)
@@ -393,7 +403,7 @@ def install(game):
 
     @wraps(previous_random)
     def random_relic(run, key):
-        return key not in QUICK_CHOICES and previous_random(run, key)
+        return key not in QUICK_CHOICES and key not in starter.CHOICES and previous_random(run, key)
 
     start._powered_mastery = True
     mod_hooks.run_started = start

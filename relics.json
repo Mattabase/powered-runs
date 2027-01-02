@@ -1,5 +1,12 @@
 {
   "add": [
+    {"key": "powered_starter_baseline", "art": "Reload", "name": "Original deck", "description": "Preview the native starting deck with no new cards."},
+    {"key": "powered_starter_reliable", "art": "Reload", "name": "Reliable opening", "description": "Preview a legal opening deck using the usual native reliability score."},
+    {"key": "powered_starter_signature", "art": "Reload", "name": "Signature support", "description": "Preview same-role swaps for eligible owned support that matches your duelist."},
+    {"key": "powered_starter_toolbox", "art": "Reload", "name": "Toolbox opening", "description": "Preview replacing duplicate names with distinct owned same-role options."},
+    {"key": "powered_starter_supplement", "art": "Reload", "name": "Starter pack supplement", "description": "Preview one legal common from an eligible native starter pack. Keep the original card in your pool."},
+    {"key": "powered_starter_confirm", "art": "Reload", "name": "Use this starter deck", "description": "Save the previewed deck and the single listed common, if included."},
+    {"key": "powered_starter_back", "art": "Reload", "name": "Back to starter decks", "description": "Return to the starter options. No cards or deck choices have been changed."},
     {"key": "powered_tablet_pair_01", "art": "Reload", "name": "Fuse Puzzle and Rod", "description": "Preview the first Tablet power. Both original Pieces stay equipped."},
     {"key": "powered_tablet_pair_02", "art": "Reload", "name": "Fuse Puzzle and Necklace", "description": "Preview the first Tablet power. Both original Pieces stay equipped."},
     {"key": "powered_tablet_pair_03", "art": "Reload", "name": "Fuse Puzzle and Ring", "description": "Preview the first Tablet power. Both original Pieces stay equipped."},
