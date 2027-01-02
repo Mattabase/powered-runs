@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -206,9 +206,9 @@
     },
     {
       "id": "relay_contract",
-      "hint": "Both directions requires each player to set up a handoff. Shared Assault asks both players to attack with team summons and needs at least one handoff.",
+      "hint": "Contracts offer a disclosed pre-duel objective on select ordinary routes. They have no failure penalty.",
       "default": "round_trip",
-      "label": "Tag Relay Contract",
+      "label": "Tag Relay and optional Duel Contracts",
       "type": "choice",
       "choices": [
         {
@@ -226,6 +226,38 @@
         {
           "value": "shared_assault",
           "label": "Shared Assault"
+        },
+        {
+          "value": "off_contracts_standard",
+          "label": "Off · Standard duel contracts"
+        },
+        {
+          "value": "off_contracts_off",
+          "label": "Off · Duel contracts off"
+        },
+        {
+          "value": "handoff_contracts_standard",
+          "label": "One handoff · Standard duel contracts"
+        },
+        {
+          "value": "handoff_contracts_off",
+          "label": "One handoff · Duel contracts off"
+        },
+        {
+          "value": "round_trip_contracts_standard",
+          "label": "Both directions · Standard duel contracts"
+        },
+        {
+          "value": "round_trip_contracts_off",
+          "label": "Both directions · Duel contracts off"
+        },
+        {
+          "value": "shared_assault_contracts_standard",
+          "label": "Shared Assault · Standard duel contracts"
+        },
+        {
+          "value": "shared_assault_contracts_off",
+          "label": "Shared Assault · Duel contracts off"
         }
       ]
     },

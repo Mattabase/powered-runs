@@ -118,6 +118,7 @@ function showOptionPresets() {
 
 const EVENT = "powered_relay_attack";
 const OWN_ATTACK = "powered_relay_own_attack";
+const CONTRACT_SUMMON = "powered_contract_normal_summon";
 const relayInstalled = Symbol.for("powered-runs.relay-installed");
 let relayInstall;
 
@@ -145,7 +146,7 @@ export default async function installRelayContracts(api) {
   showServiceChoices();
   labelRivalRewards();
   showCharacterMastery(api);
-  if (api.options?.relay_contract === "off") return;
+  if (api.options?.relay_contract === "off_contracts_off") return;
   relayInstall ??= gameExports()
     .then(([duel, engine]) => wireRelay(duel.MobileDuel, engine.M, engine.L))
     .catch(error => {
@@ -171,7 +172,7 @@ export function wireRelay(MobileDuel, M, L) {
   const stateFor = engine => {
     let state = records.get(engine);
     if (!state || state.duel !== engine.presentationKey) {
-      state = {duel: engine.presentationKey, pending: new Map(), field: new Map(), directions: new Set(), ownAttacks: new Set()};
+      state = {duel: engine.presentationKey, pending: new Map(), field: new Map(), directions: new Set(), ownAttacks: new Set(), normalSeats: new Set()};
       records.set(engine, state);
     }
     return state;
@@ -234,9 +235,15 @@ export function wireRelay(MobileDuel, M, L) {
     }
     const result = original.call(this, message);
     if (completed.has(message.type)) {
-      const summoned = new Set(this.events.slice(eventStart).filter(event => event.kind === "summon").map(event => Number(event.card)));
+      const produced = this.events.slice(eventStart).filter(event => event.kind === "summon");
+      const summoned = new Set(produced.map(event => Number(event.card)));
+      const normal = new Set(produced.filter(event => event.method === "normal").map(event => Number(event.card)));
       for (const [sequence, setup] of state.pending) {
         if (summoned.has(setup.card)) state.field.set(sequence, setup);
+        if (normal.has(setup.card) && !state.normalSeats.has(setup.seat)) {
+          state.normalSeats.add(setup.seat);
+          this.events.push({kind: CONTRACT_SUMMON, seat: setup.seat});
+        }
       }
       state.pending.clear();
     }

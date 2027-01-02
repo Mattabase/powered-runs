@@ -120,3 +120,26 @@ test('Shared Assault records each player attacking with their own summoned monst
     assert.deepEqual(duel.events.filter(event => event.kind === 'powered_relay_own_attack')
         .map(event => event.attack_seat), [0, 1]);
 });
+
+test('duel contract telemetry credits completed Normal Summons once per real seat', () => {
+    class ContractDuel extends FakeDuel {
+        onMessage(message) {
+            if (message.type === M.SUMMONED) this.events.push({kind: 'summon', card: message.code, method: 'normal'});
+            if (message.type === M.SPSUMMONED) this.events.push({kind: 'summon', card: message.code, method: 'special'});
+            return 'native response';
+        }
+    }
+    wireRelay(ContractDuel, M, L);
+    const duel = new ContractDuel();
+    duel.activeSeats[0] = 1;
+    duel.onMessage({type: M.SPSUMMONING, controller: 0, sequence: 0, code: 7});
+    duel.onMessage({type: M.SPSUMMONED, code: 7});
+    duel.onMessage({type: M.SUMMONING, controller: 1, sequence: 3, code: 7});
+    duel.onMessage({type: M.SUMMONED, code: 7});
+    duel.summon(0, 1, 123);
+    duel.summon(0, 2, 123);
+    duel.summon(1, 3, 123);
+    assert.deepEqual(duel.events.filter(e => e.kind === 'powered_contract_normal_summon'), [
+        {kind: 'powered_contract_normal_summon', seat: 0}, {kind: 'powered_contract_normal_summon', seat: 1},
+    ]);
+});

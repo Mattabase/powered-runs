@@ -15,7 +15,7 @@ MODE_LABELS = {
 
 def settings():
     options = mod_events.options().get(MOD_ID, {})
-    mode = options.get("relay_contract", "handoff")
+    mode = options.get("relay_contract", "handoff").partition("_contracts_")[0]
     coins = {"20": 20, "35": 35, "50": 50}.get(options.get("relay_coins", "35"), 35)
     return {"mode": mode, "coins": coins}
 
