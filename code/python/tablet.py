@@ -2,6 +2,7 @@
 
 from functools import wraps
 from itertools import combinations
+from pathlib import Path
 import re
 
 from . import mastery, millennium_settings
@@ -10,6 +11,8 @@ STATE = "powered_millennium_tablet"
 PROPOSAL = "powered_tablet_proposal"
 VISIT = "powered_tablet_visit"
 PAID = "powered_tablet_paid"
+UI = "powered_tablet_ui"
+RESULTS = "powered_tablet_results"
 PREFIX = "powered_tablet_"
 PASS = PREFIX + "pass"
 APPROVE_PREFIX = PREFIX + "confirm_"
@@ -35,6 +38,11 @@ FIXED_NAMES = ("Arsenal Seal", "Fortune Seal", "Guardian Seal", "Royal Crown",
                "Sanctuary Tablet", "Millennium Tablet Ascendant")
 FREE_NAMES = ("Duelist's Tribute", "Guardian's Renewal", "Seer's Opening", "Judgment Seal",
               "Royal Recovery", "Millennium Tablet Ascendant")
+
+
+FREE_RESULTS = tuple(f"{PREFIX}result_free_{index}" for index in range(1, 7))
+FIXED_RESULTS = {recipe: PREFIX + "result_fixed_" + recipe.removeprefix(PREFIX) for recipe in FIXED}
+RESULT_IDS = {*FREE_RESULTS, *FIXED_RESULTS.values()}
 
 
 def _owned(run):
@@ -93,6 +101,62 @@ def _description(power):
     }[power["ability"]]
 
 
+def _visual(run, power):
+    state = _state(run)
+    steps = state["steps"]
+    dependencies = FIXED.get(power["recipe"], ((), ()))[1]
+    by_recipe = {step["recipe"].removeprefix(PREFIX): step["name"] for step in steps}
+    inputs = [{"kind": "piece", "id": mastery.ITEMS[i], "name": NAMES[i]} for i in power["pieces"]]
+    inputs.extend({"kind": "seal", "id": key, "name": by_recipe[key]} for key in dependencies)
+    if state["mode"] == "freeform" and steps:
+        inputs.insert(0, {"kind": "seal", "id": "tablet", "name": f"Tablet · Stage {len(steps)}"})
+    result_id = FIXED_RESULTS[power["recipe"]] if state["mode"] == "fixed" else FREE_RESULTS[len(steps)]
+    return {"inputs": inputs, "recipe": power["recipe"], "name": power["name"], "id": result_id,
+            "power": _description(power), "stage": len(steps) + 1, "mode": state["mode"],
+            "retained": [step["name"] for step in steps]}
+
+
+def restore_results(run):
+    """Rebuild display-only relic ownership from verified completed operations."""
+    state = run.get(STATE) or {}
+    mode = state.get("mode")
+    steps = state.get("steps")
+    if state.get("version") != 1 or mode not in ("freeform", "fixed") or not isinstance(steps, list):
+        run.pop(RESULTS, None)
+        return []
+    stage = dict(run, **{STATE: {"version": 1, "mode": mode, "steps": []}})
+    recorded = stage[STATE]["steps"]
+    results = []
+    for step in steps[:6]:
+        if not isinstance(step, dict):
+            break
+        pieces = step.get("pieces")
+        if not isinstance(pieces, list) or any(type(i) is not int or not 0 <= i < len(mastery.ITEMS) for i in pieces):
+            break
+        # Historical ingredients validate an existing receipt without granting any Items.
+        stage["artifacts"] = [*stage.get("artifacts", ()), *(mastery.ITEMS[i] for i in pieces)]
+        recipe = step.get("recipe")
+        if not isinstance(recipe, str) or recipe not in candidates(stage) or preview(stage, recipe) != step:
+            break
+        result = _visual(stage, step)
+        results.append(result)
+        recorded.append(step)
+    run[RESULTS] = results
+    return results
+
+
+def _ui(run):
+    if power := run.get(PROPOSAL):
+        return {"phase": "confirm", "proposal": _visual(run, power)}
+    offer = run.get("relic_offer") or {}
+    if not offer.get("title", "").startswith(TITLE):
+        return None
+    keys = set(candidates(run)) & set(offer["options"])
+    return {"phase": "recipes", "recipes": {
+        key: _visual(run, preview(run, key)) for key in offer["options"] if key in keys
+    }}
+
+
 def _write_offer(run, title, options):
     run["relic_offer"] = {"title": title, "options": options, "rerolls_left": 0}
     run["relic_picks"] = 1
@@ -118,6 +182,7 @@ def queue(players):
         if active:
             title += f" Ã‚Â· Active: {active}"
         _write_offer(lead, title, [*options, PASS])
+        lead[UI] = _ui(lead)
 
 
 def _choose(players, seat, key):
@@ -128,10 +193,12 @@ def _choose(players, seat, key):
         return
     proposal = lead.get(PROPOSAL)
     if key == PASS:
+        lead.pop(UI, None)
         _clear(lead)
         lead[VISIT] = _visit(lead)
     elif key == CANCEL:
         lead.pop(PROPOSAL, None)
+        lead.pop(UI, None)
         _clear(player)
         lead[VISIT] = _visit(lead)
     elif key in CONFIRMATIONS:
@@ -139,7 +206,9 @@ def _choose(players, seat, key):
             raise ValueError("Tablet terms changed. Cancel to continue.")
         state = _state(lead)
         lead[STATE] = {**state, "steps": [*state["steps"], proposal]}
+        restore_results(lead)
         lead.pop(PROPOSAL)
+        lead.pop(UI, None)
         _clear(player)
         # Allow another operation when several pieces are already owned.
         queue(players)
@@ -150,6 +219,7 @@ def _choose(players, seat, key):
             raise ValueError("Finish your teammate's current offer before fusing.")
         lead.setdefault(STATE, _state(lead))
         lead[PROPOSAL] = power
+        lead[UI] = _ui(lead)
         _clear(lead)
         title = f"Fuse {power['name']}? {_description(power)}. Keep all owned abilities."
         _write_offer(reviewer, title, [APPROVE_PREFIX + key.removeprefix(PREFIX), CANCEL])
@@ -200,6 +270,8 @@ def label_routes(run, rewards):
 def install():
     import choice_relics
     import mod_hooks
+    import random_cards
+    import storage
     from tag_campaign import TagCampaign
 
     original_choose = choice_relics.choose_relic
@@ -211,6 +283,9 @@ def install():
     original_setup = mod_hooks.duel_setup
     original_prepare = TagCampaign.prepare
     original_ended = mod_hooks.duel_ended
+    original_read = storage.read
+    original_restore = TagCampaign.restore.__func__
+    original_random = random_cards.relic_allowed
 
     @wraps(original_choose)
     def choose(run, key, *args, **kwargs):
@@ -231,11 +306,37 @@ def install():
     def view(room, seat):
         result = original_view(room, seat)
         run = result["run"]
-        state = room.players[0].get(STATE)
+        lead = room.players[0]
+        state = lead.get(STATE)
+        ui = _ui(lead)
+        if ui:
+            role = ("host-waiting" if seat == 0 else "guest-review") if ui["phase"] == "confirm" else "host-recipes"
+            run[UI] = {**ui, "role": role}
+        else:
+            run.pop(UI, None)
         if state:
             run[STATE] = state
+            run[RESULTS] = lead.get(RESULTS) if RESULTS in lead else restore_results(dict(lead))
             label_routes(run, run.get("route_rewards") or {})
         return result
+
+    @wraps(original_read)
+    def read(path, *args, **kwargs):
+        run = original_read(path, *args, **kwargs)
+        file = Path(path)
+        if (isinstance(run, dict) and run.get(STATE) and file.parent == storage.ROOT
+                and file.suffix == ".json" and (file.stem == "run" or file.stem.removeprefix("run-").isdigit())):
+            restore_results(run)
+            ui = _ui(run)
+            if ui:
+                run[UI] = ui
+        return run
+
+    @classmethod
+    def restore(cls, data):
+        room = original_restore(cls, data)
+        restore_results(room.players[0])
+        return room
 
     @wraps(original_waiting)
     def waiting(room, seat):
@@ -263,11 +364,18 @@ def install():
         _settle(run, won, boss)
         return result
 
+    @wraps(original_random)
+    def random_relic(run, key):
+        return key not in RESULT_IDS and key not in CHOICES and original_random(run, key)
+
     choose._powered_tablet = True
     choice_relics.choose_relic = choose
     TagCampaign.apply = apply
     TagCampaign.choice_waiting = waiting
     TagCampaign.view = view
+    TagCampaign.restore = restore
+    storage.read = read
     TagCampaign.prepare = prepare
     mod_hooks.duel_setup = setup
     mod_hooks.duel_ended = ended
+    random_cards.relic_allowed = random_relic

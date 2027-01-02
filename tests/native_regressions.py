@@ -605,6 +605,7 @@ def test_tablet():
             choice_relics.choose_relic(run, tablet.APPROVE_PREFIX + recipe)
             choice_relics.choose_relic(run, tablet.APPROVE_PREFIX + recipe)
         assert not tablet.candidates(run)
+        assert [entry["id"] for entry in run[tablet.RESULTS]] == list(tablet.FREE_RESULTS)
         assert len(run[tablet.STATE]["steps"]) == 6 and run["artifacts"] == list(mastery.ITEMS)
         assert tablet._setup(run, 5000, 8000, 5, 5) == (5900, 6900, 7, 5)
         run.update(gold=100, lp=1000)
@@ -641,6 +642,9 @@ def test_tablet():
         assert tablet.STATE not in room.players[1]
         assert room.shared["artifacts"] == list(mastery.ITEMS)
         assert not tablet.candidates(room.players[0])
+        expected = [tablet.FIXED_RESULTS[tablet.PREFIX + recipe] for recipe in ("oath", "fortune", "arsenal", "crown", "sanctuary", "eye")]
+        assert [entry["id"] for entry in room.view(0)["run"][tablet.RESULTS]] == expected
+        assert [entry["id"] for entry in room.view(1)["run"][tablet.RESULTS]] == expected
     finally:
         opts["millennium_starters"] = old
     print("PASS Tablet six freeform powers, fixed out-of-order recipes, exact consent across restore, replay, and capstone")

@@ -113,4 +113,4 @@ def on_cards_installed(game):
 
 
 def on_relic_allowed(run, key):
-    return key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES
+    return key not in tablet.RESULT_IDS and key not in tablet.CHOICES and key not in paths.CHOICES and key not in rest.CHOICES and key not in bargains.CHOICES and key not in card_work.CHOICES and key not in mystery.CHOICES

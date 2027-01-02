@@ -143,6 +143,8 @@ async function gameExports() {
 export default async function installRelayContracts(api) {
   showOptionPresets();
   showServiceChoices();
+  showTabletPreviews(api);
+  showStarterPreviews(api);
   labelRivalRewards();
   showCharacterMastery(api);
   if (api.options?.relay_contract === "off") return;
@@ -491,4 +493,456 @@ function showServiceChoices() {
   const refresh = () => document.querySelectorAll("dialog[open]").forEach(adaptServiceChoices);
   new MutationObserver(refresh).observe(document.documentElement, { childList: true, subtree: true });
   refresh();
+}
+
+const MILLENNIUM_PIECES = Object.freeze({
+  powered_millennium_puzzle: {name:"Puzzle", index:0, fixed:"Arsenal Seal", mate:"Rod", effect:"+28 coins on each win", passive:"Rod · Pharaoh’s Arsenal"},
+  powered_millennium_rod: {name:"Rod", index:1, fixed:"Arsenal Seal", mate:"Puzzle", effect:"+28 coins on each win", passive:"Puzzle · Pharaoh’s Arsenal"},
+  powered_millennium_necklace: {name:"Necklace", index:2, fixed:"Fortune Seal", mate:"Ring", effect:"heal up to 510 LP on each win", passive:"Ring · Royal Fortune, or Eye · Seer’s Insight"},
+  powered_millennium_ring: {name:"Ring", index:3, fixed:"Fortune Seal", mate:"Necklace", effect:"heal up to 510 LP on each win", passive:"Necklace · Royal Fortune"},
+  powered_millennium_scales: {name:"Scales", index:4, fixed:"Guardian Seal", mate:"Key", effect:"+1 lead opening card", passive:"Key · Guardian’s Oath"},
+  powered_millennium_key: {name:"Key", index:5, fixed:"Guardian Seal", mate:"Scales", effect:"+1 lead opening card", passive:"Scales · Guardian’s Oath"},
+  eye: {name:"Eye", index:6, fixed:"Millennium Tablet Ascendant", effect:"+1 lead opening card, up to 900 starting LP and up to 700 less enemy starting LP", passive:"Necklace · Seer’s Insight"},
+});
+
+const TABLET_FREE_EFFECTS = [
+  "Duelist’s Tribute · extra coins on each win",
+  "Guardian’s Renewal · recover LP on each win",
+  "Seer’s Opening · +1 lead opening card",
+  "Judgment Seal · reduce enemy starting LP",
+  "Royal Recovery · extra healing on boss wins",
+  "Millennium Tablet Ascendant · extra card and a starting LP advantage",
+];
+
+export function tabletPreview(id, run, setting) {
+  if (!Object.hasOwn(MILLENNIUM_PIECES, id)) return null;
+  const piece = MILLENNIUM_PIECES[id];
+  const state = run?.powered_millennium_tablet;
+  const mode = ["fixed", "freeform"].includes(state?.mode) ? state.mode
+    : typeof setting === "string" ? setting.endsWith("_fusion_fixed") ? "fixed" : "freeform" : "";
+  const owns = Array.isArray(run?.artifacts)
+    ? Object.keys(MILLENNIUM_PIECES).filter(key => run.artifacts.includes(key)) : null;
+  const steps = Array.isArray(state?.steps) ? state.steps : [];
+  const bound = new Set(steps.flatMap(step => step.pieces || []));
+  const progress = owns && `${owns.length}/7 owned · ${steps.length}/6 fusions`;
+  let recipe;
+  if (steps.length === 6) {
+    recipe = "Ascendant is active. The original Item powers still apply.";
+  } else if (mode === "fixed" || !mode) {
+    if (piece.mate) {
+      const partner = Object.keys(MILLENNIUM_PIECES).find(key => MILLENNIUM_PIECES[key].name === piece.mate);
+      const status = owns ? ` (${owns.includes(partner) ? "owned" : "missing"})` : "";
+      recipe = `${piece.name} + ${piece.mate}${status} → ${piece.fixed} · ${piece.effect}.`;
+    } else {
+      const sanctuary = steps.some(step => step.recipe === "powered_tablet_sanctuary");
+      const status = owns ? ` (${sanctuary ? "built" : "needs Arsenal, Fortune and Guardian seals"})` : "";
+      recipe = `Eye + Sanctuary Tablet${status} → ${piece.fixed} · ${piece.effect}.`;
+    }
+    if (!mode) recipe = "Fixed recipe: " + recipe + " Freeform can use any two distinct owned Items.";
+  } else {
+    const others = (owns || []).filter(key => key !== id).map(key => MILLENNIUM_PIECES[key].name);
+    const action = steps.length ? "Bind this Item once owned"
+      : others.length ? `Pair with ${others.join(" or ")} once this Item is owned`
+      : "Pair with a different owned Item to start";
+    recipe = `${action}. Next power: ${TABLET_FREE_EFFECTS[steps.length]}.`;
+  }
+  if (steps.length < 6 && bound.has(piece.index)) recipe = mode === "freeform"
+    ? "Already bound. Next unbound Item: " + TABLET_FREE_EFFECTS[steps.length] + "."
+    : "Already bound. " + recipe;
+  const passiveOff = typeof setting === "string" && setting.includes("_combos_off");
+  return {
+    title: "Tablet material" + (mode ? ` · ${mode === "fixed" ? "Fixed" : "Freeform"}` : ""),
+    progress,
+    recipe,
+    passive: passiveOff ? "Automatic pair combos are off." : "Automatic pair: " + piece.passive,
+    location: "Fuse at a later shop altar. Picking this Item keeps its own power.",
+  };
+}
+
+export function decorateTabletPreview(target, id, run, setting) {
+  const old = target.querySelector(":scope > [data-powered-tablet-preview]");
+  const preview = tabletPreview(id, run, setting);
+  if (!preview) {
+    old?.remove();
+    return;
+  }
+  const signature = JSON.stringify(preview);
+  if (old?.dataset.poweredTabletPreview === signature) return;
+  const info = old || target.ownerDocument.createElement("aside");
+  info.dataset.poweredTabletPreview = signature;
+  info.style.cssText = "border-left:2px solid #d7b16a;padding:.35em .5em;margin:.45em 0;color:inherit;text-align:left;font-size:.86em;line-height:1.35";
+  const nodes = [];
+  for (const [index,text] of [preview.title, preview.progress, preview.recipe, preview.passive, preview.location].entries()) {
+    if (!text) continue;
+    const node = target.ownerDocument.createElement(index === 0 ? "strong" : "span");
+    node.textContent = text;
+    node.style.display = "block";
+    if (index === 0) node.style.color = "#f0cf8c";
+    nodes.push(node);
+  }
+  info.replaceChildren(...nodes);
+  if (!old) target.append(info);
+}
+
+function showTabletPreviews(api) {
+  if (!document.documentElement) return;
+  const refresh = () => {
+    const run = api.state?.()?.run;
+    const setting = api.options?.millennium_starters;
+    mountTabletAltar(api,run);
+    mountOwnedTablet(api,run);
+    for (const article of document.querySelectorAll("dialog[open] .relic-offer-options > article")) {
+      const choice = article.querySelector('button[data-do="relic-pick"][data-relic]');
+      decorateTabletPreview(article, choice?.dataset.relic, run, setting);
+    }
+    for (const detail of document.querySelectorAll("dialog[open] .relic-ledger-detail [data-relic-card]")) {
+      if (Object.hasOwn(MILLENNIUM_PIECES,detail.dataset.relicCard)) {
+        decorateTabletPreview(detail,detail.dataset.relicCard,run,setting);
+      }
+    }
+    for (const button of document.querySelectorAll("dialog[open] .owned-relic-icons button[data-relic]")) {
+      const preview = tabletPreview(button.dataset.relic,run,setting);
+      if (preview) button.title = preview.title + " · " + preview.recipe;
+    }
+    const chip = document.querySelector(".route-relic-chip[data-relic]:hover, .run-relic[data-relic]:hover, .route-relic-chip[data-relic]:focus-visible, .run-relic[data-relic]:focus-visible");
+    const id = chip?.dataset.relic;
+    const nativeName = api.content?.()?.artifacts?.[id]?.[0];
+    for (const tip of document.querySelectorAll(".route-relic-hover[role=tooltip]:not(.route-pack-hover)")) {
+      const detail = tip.querySelector(".route-relic-detail");
+      const heading = Array.from(tip.querySelector("h3")?.childNodes || [])
+        .filter(node => !node.matches?.("[data-relic-atlas-tooltip-source]"))
+        .map(node => node.textContent).join("").trim();
+      if (detail) decorateTabletPreview(detail, !tip.hidden && nativeName === heading ? id : null, run, setting);
+    }
+  };
+  new MutationObserver(refresh).observe(document.documentElement, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["open", "data-relic", "hidden"],
+  });
+  refresh();
+}
+
+const STARTER_TITLES = {
+  powered_starter_baseline: "Original deck",
+  powered_starter_reliable: "Reliable opening",
+  powered_starter_signature: "Signature support",
+  powered_starter_toolbox: "Toolbox opening",
+  powered_starter_supplement: "Starter pack supplement",
+};
+
+function starterText(summary) {
+  const main = summary.monsters + summary.spells + summary.traps;
+  return `${main} main · ${summary.monsters} monsters · ${summary.spells} spells · ${summary.traps} traps`
+    + (summary.extra ? ` · ${summary.extra} extra` : "");
+}
+
+export function starterDisplay(run, cards) {
+  const preview = run?.powered_starter_deck?.preview;
+  if (!preview) return null;
+  if (preview.display) return preview.display;
+  // A saved preview from 0.23/0.24 already contains the authoritative indices.
+  // Translate those indices to display data without reranking or editing them.
+  if (!Array.isArray(run.pool) || !Array.isArray(preview.plan?.selected)) return null;
+  const pool = preview.plan.card == null ? run.pool : [...run.pool, preview.plan.card];
+  const collect = (indices, source) => indices.map(index => source[index]).filter(Number.isSafeInteger);
+  const before = collect(run.selected || [], run.pool), after = collect(preview.plan.selected, pool);
+  if (after.length !== preview.plan.selected.length || after.some(id => !cards.has(id))) return null;
+  const subtract = (lhs, rhs) => {
+    const remaining = new Map();
+    for (const id of rhs) remaining.set(id, (remaining.get(id) || 0) + 1);
+    return lhs.filter(id => {
+      const count = remaining.get(id) || 0;
+      if (count) remaining.set(id, count - 1);
+      return !count;
+    });
+  };
+  const type = id => Number(cards.get(id)?.data?.type) || 0;
+  const extra = id => Boolean(type(id) & (0x40 | 0x2000 | 0x800000 | 0x4000000));
+  const main = after.filter(id => !extra(id));
+  const retained = new Set([...(run.guaranteed || []), ...(run.golden_cards || []), run.golden_card]);
+  return {
+    monsters: main.filter(id => type(id) & 1).length,
+    spells: main.filter(id => type(id) & 2).length,
+    traps: main.filter(id => type(id) & 4).length,
+    extra: after.length - main.length,
+    before_main: before.filter(id => !extra(id)).length,
+    added: subtract(after, before),
+    removed: subtract(before, after),
+    retained: [...new Set(after.filter(id => retained.has(id) && before.includes(id)))],
+    supplement: preview.plan.card,
+  };
+}
+
+function starterCard(api, cards, id, count) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.dataset.inspect = String(id);
+  const card = cards.get(id);
+  const img = document.createElement("img");
+  img.width = 27;
+  img.height = 39;
+  img.loading = "lazy";
+  img.alt = "";
+  if (Number.isSafeInteger(id)) {
+    const file = `assets/cards-thumb/${id}.jpg`;
+    img.src = api.asset?.(file) || file;
+  }
+  img.addEventListener("error", () => img.remove(), {once:true});
+  const name = document.createElement("span");
+  name.textContent = (card?.name || String(id)) + (count > 1 ? ` ×${count}` : "");
+  item.append(img, name);
+  item.style.cssText = "display:inline-flex;align-items:center;gap:.35em;text-align:left;padding:.2em .45em;min-width:0;white-space:normal";
+  return item;
+}
+
+function starterSection(api, cards, label, ids, color) {
+  if (!ids.length) return null;
+  const group = document.createElement("section");
+  const name = document.createElement("strong");
+  name.textContent = label;
+  if (color) name.style.color = color;
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .5rem";
+  const counts = new Map();
+  for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1);
+  for (const [id, count] of counts) row.append(starterCard(api, cards, id, count));
+  group.append(name, row);
+  return group;
+}
+
+function renderStarterPreview(api, modal, offer, run, button) {
+  const cards = new Map((api.content?.()?.cards || []).map(card => [Number(card.id), card]));
+  const summary = starterDisplay(run, cards);
+  if (!summary) return;
+  const previous = offer.querySelector(":scope > [data-powered-starter-view]");
+  const signature = JSON.stringify([run.powered_starter_deck.preview.style, summary]);
+  if (previous?.dataset.poweredStarterView === signature) return;
+  const heading = modal.querySelector("h2");
+  const title = STARTER_TITLES[run.powered_starter_deck.preview.style];
+  if (heading && title && heading.textContent !== title) heading.textContent = title;
+  const panel = previous || document.createElement("div");
+  panel.dataset.poweredStarterView = signature;
+  panel.style.cssText = "text-align:left;max-height: min(52vh,25rem);overflow:auto;padding:.55em";
+  const totals = document.createElement("p");
+  totals.textContent = starterText(summary);
+  const context = document.createElement("p");
+  const main = summary.monsters + summary.spells + summary.traps;
+  context.textContent = summary.before_main < main
+    ? `Fill your starting deck from ${summary.before_main} to ${main} main cards. Existing pool cards stay in your collection.`
+    : "Selected cards move in or out of your deck. Existing pool cards stay in your collection.";
+  const supplemental = summary.supplement == null ? [] : [summary.supplement];
+  const added = summary.added.slice();
+  if (supplemental.length && added.includes(supplemental[0])) added.splice(added.indexOf(supplemental[0]),1);
+  const sections = [
+    starterSection(api, cards, "One new common added to your collection", supplemental, "#f0cf8c"),
+    starterSection(api, cards, "Add from your existing pool", added, "#ace2bb"),
+    starterSection(api, cards, "Remove from the deck", summary.removed, "#efb0a1"),
+    starterSection(api, cards, "Signature and protected cards kept in the deck", summary.retained),
+  ].filter(Boolean);
+  if (!summary.added.length && !summary.removed.length) {
+    context.textContent = "Keep the current deck. No cards are added or removed.";
+  }
+  panel.replaceChildren(totals, context, ...sections);
+  if (!previous) offer.prepend(panel);
+  for (const target of [button, offer.querySelector('button[data-relic="powered_starter_back"]')]) {
+    if (!target) continue;
+    for (const child of target.parentElement.children) {
+      if (child !== target) child.style.setProperty("display", "none", "important");
+    }
+    if (target !== button) target.classList.remove("main-action");
+  }
+}
+
+function showStarterPreviews(api) {
+  if (!document.documentElement) return;
+  const refresh = () => {
+    const run = api.state?.()?.run;
+    const state = run?.powered_starter_deck;
+    if (!state) return;
+    for (const modal of document.querySelectorAll("dialog[open]")) {
+      const offer = modal.querySelector(".relic-offer");
+      if (!offer) continue;
+      const confirm = offer.querySelector('button[data-relic="powered_starter_confirm"]');
+      if (confirm && state.preview && offer.querySelector('button[data-relic="powered_starter_back"]')) {
+        renderStarterPreview(api, modal, offer, run, confirm);
+      } else if (state.summaries) {
+        for (const [key, summary] of Object.entries(state.summaries)) {
+          if (!Object.hasOwn(STARTER_TITLES, key)) continue;
+          const button = offer.querySelector(`button[data-relic="${key}"]`);
+          if (!button || button.parentElement.querySelector("[data-powered-starter-style]")) continue;
+          const row = document.createElement("p");
+          row.dataset.poweredStarterStyle = "";
+          row.textContent = starterText(summary) + (summary.supplement == null ? "" : " · Includes one new common");
+          button.before(row);
+        }
+      }
+    }
+  };
+  new MutationObserver(refresh).observe(document.documentElement, { childList:true, subtree:true, attributes:true, attributeFilter:["open"] });
+  refresh();
+}
+
+function tabletIcon(api, id, kind, name) {
+  const icon = document.createElement("span");
+  icon.style.cssText = "display:inline-grid;place-items:center;width:2.3em;height:2.3em;border-radius:.4em;background:#173342;color:#ffda91";
+  icon.textContent = kind === "seal" ? "◆" : name[0];
+  const art = api.content?.()?.artifactInfo?.[id]?.art;
+  if (art) {
+    const file = "assets/relics/" + (/.(png|svg|jpe?g|webp|gif)$/i.test(art) ? encodeURIComponent(art) : art + ".jpg");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.style.cssText = "width:100%;height:100%;object-fit:contain";
+    img.addEventListener("load", () => icon.replaceChildren(img), {once:true});
+    img.src = api.asset?.(file) || file;
+  }
+  return icon;
+}
+
+function tabletFlow(api, recipe, resultId) {
+  const flow = document.createElement("div");
+  flow.style.cssText = "display:flex;align-items:center;gap:.45em;flex-wrap:wrap;margin:.35em 0";
+  const card = (id, kind, name) => {
+    const tile = document.createElement("span");
+    tile.style.cssText = "display:inline-grid;justify-items:center;text-align:center;max-width:9em;gap:.2em";
+    tile.append(tabletIcon(api,id,kind,name), name);
+    return tile;
+  };
+  for (const [index, input] of recipe.inputs.entries()) {
+    if (index) flow.append(" + ");
+    flow.append(card(input.id, input.kind, input.name));
+  }
+  flow.append(" → ", card(resultId || recipe.id, "seal", recipe.name));
+  return flow;
+}
+
+function tabletPanel(api, recipe, role, id) {
+  const box = document.createElement("section");
+  const heading = document.createElement("strong");
+  heading.textContent = `Stage ${recipe.stage}/6 · ${recipe.name}`;
+  const power = document.createElement("p");
+  power.textContent = "New permanent power · " + recipe.power;
+  const retained = document.createElement("p");
+  retained.textContent = "No coin cost. Keep all original Items and their abilities."
+    + (recipe.retained.length ? " Earlier powers stay active: " + recipe.retained.join(", ") + "." : "");
+  box.append(heading, tabletFlow(api, recipe, id), power, retained);
+  const next = {
+    "host-waiting": "Waiting for your Tag teammate to accept or defer. No fusion has been applied yet.",
+    "guest-review": "The host chose these terms. Confirm to complete the fusion for the team, or defer to keep things as they are.",
+    "solo-review": "Confirm to bind these materials, or defer until a later shop.",
+    "owned": "Owned fused relic · effects come from the Tablet.",
+  }[role];
+  if (next) {
+    const status = document.createElement("p");
+    status.textContent = next;
+    box.append(status);
+  }
+  box.style.cssText = "padding:.55em .7em;margin:.4em 0;border-left:2px solid #d7b16a;background:#173342;border-radius:.35em;text-align:left";
+  return box;
+}
+
+function mountTabletAltar(api, run) {
+  const state = run?.powered_tablet_ui;
+  const waiting = document.querySelector("[data-powered-tablet-await]");
+  if (!state || state.role !== "host-waiting") waiting?.remove();
+  if (!state) return;
+  if (state.role === "host-waiting") {
+    const shop = document.querySelector(".shop-compact:not(.closed-shop-page) .shop-layout, .shop-layout");
+    const signature = JSON.stringify(state.proposal);
+    if (shop && state.proposal && waiting?.dataset.poweredTabletAwait !== signature) {
+      waiting?.remove();
+      const summary = tabletPanel(api,state.proposal,state.role);
+      summary.dataset.poweredTabletAwait = signature;
+      summary.setAttribute("role","status");
+      shop.before(summary);
+    }
+  }
+  for (const offer of document.querySelectorAll("dialog[open] .relic-offer")) {
+    if (state.phase === "recipes" && state.recipes) {
+      for (const button of offer.querySelectorAll('button[data-do="relic-pick"][data-relic]')) {
+        const key = button.dataset.relic;
+        if (!Object.hasOwn(state.recipes,key) || button.parentElement.querySelector("[data-powered-tablet-recipe]")) continue;
+        const recipe = state.recipes[key];
+        const row = tabletFlow(api,recipe);
+        row.dataset.poweredTabletRecipe = "";
+        const label = document.createElement("small");
+        label.textContent = `Stage ${recipe.stage}/6 · ${recipe.power}`;
+        for (const node of button.parentElement.children) {
+          if (node !== button) node.style.setProperty("display","none","important");
+        }
+        button.before(row,label);
+      }
+    } else if (state.role !== "host-waiting" && state.proposal) {
+      const accept = offer.querySelector('button[data-relic^="powered_tablet_confirm_"]');
+      const defer = offer.querySelector('button[data-relic="powered_tablet_cancel"]');
+      if (!accept || !defer || offer.querySelector("[data-powered-tablet-confirmation]")) continue;
+      if (accept.dataset.relic !== state.proposal.recipe.replace("powered_tablet_","powered_tablet_confirm_")) continue;
+      const heading = offer.closest("dialog")?.querySelector("h2");
+      if (heading) heading.textContent = "Review Millennium fusion";
+      const panel = tabletPanel(api,state.proposal,state.role || "solo-review");
+      panel.dataset.poweredTabletConfirmation = "";
+      for (const action of [accept,defer]) {
+        for (const child of action.parentElement.children) {
+          if (child !== action) child.style.setProperty("display","none","important");
+        }
+      }
+      defer.classList.remove("main-action");
+      offer.prepend(panel);
+    }
+  }
+}
+
+function mountOwnedTablet(api, run) {
+  const results = Array.isArray(run?.powered_tablet_results) ? run.powered_tablet_results : [];
+  for (const ledger of document.querySelectorAll("dialog[open] .relic-ledger")) {
+    const grid = ledger.querySelector(".relic-icon-grid");
+    const details = ledger.querySelector(".relic-ledger-detail");
+    const title = ledger.closest("dialog")?.querySelector("h2")?.textContent || "";
+    const own = /^Relics$|^Run relics$/i.test(title.trim())
+      || ledger.querySelector(":scope > p")?.textContent.startsWith("Permanent run relics");
+    if (!grid || !details || !own) continue;
+    const sig = JSON.stringify(results);
+    if (ledger.dataset.poweredTabletLedger === sig) continue;
+    ledger.dataset.poweredTabletLedger = sig;
+    ledger.querySelectorAll("[data-powered-tablet-owned]").forEach(node => node.remove());
+    if (!results.length) continue;
+    const group = document.createElement("h4");
+    group.className = "relic-grid-label";
+    group.dataset.poweredTabletOwned = "";
+    group.textContent = "Millennium Tablet fusions";
+    grid.append(group);
+    for (const entry of results) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.relicPick = entry.id;
+      button.dataset.poweredTabletOwned = "";
+      button.setAttribute("role","option");
+      button.setAttribute("aria-selected","false");
+      const text = entry.name + " · " + entry.power;
+      button.setAttribute("aria-label",text);
+      button.title = text;
+      button.append(tabletIcon(api,entry.id,"seal",entry.name));
+      grid.append(button);
+      const detail = document.createElement("article");
+      detail.className = "relic-card";
+      detail.dataset.relicCard = entry.id;
+      detail.dataset.poweredTabletOwned = "";
+      detail.hidden = true;
+      detail.append(tabletPanel(api,entry,"owned",entry.id));
+      details.append(detail);
+    }
+  }
+  for (const icons of document.querySelectorAll("dialog[open] .owned-relic-icons")) {
+    const sig = JSON.stringify(results);
+    if (icons.dataset.poweredTabletStrip === sig) continue;
+    icons.dataset.poweredTabletStrip = sig;
+    icons.querySelectorAll("[data-powered-tablet-owned]").forEach(node => node.remove());
+    for (const entry of results) {
+      const chip = tabletIcon(api,entry.id,"seal",entry.name);
+      chip.dataset.poweredTabletOwned = "";
+      chip.tabIndex = 0;
+      chip.setAttribute("role","img");
+      chip.setAttribute("aria-label",entry.name + " · " + entry.power);
+      chip.title = entry.name + " · " + entry.power;
+      icons.append(chip);
+    }
+  }
 }

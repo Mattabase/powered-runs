@@ -1,5 +1,6 @@
 """Bounded new-run deck previews and one legal common-card supplement."""
 
+from collections import Counter
 from copy import deepcopy
 
 from . import deck_fit, mastery
@@ -103,31 +104,44 @@ def queue(game, run):
         run.pop(STATE, None)
         return
     options = [BASELINE]
-    seen = {tuple(base["selected"])}
+    summaries = {BASELINE: _describe(game, run, base)}
+    seen = {_deck_identity(run, base)}
     for key in (RELIABLE, SIGNATURE, TOOLBOX, SUPPLEMENT):
         plan = _trial(game, run, key)
-        if plan and (plan["card"] is not None or tuple(plan["selected"]) not in seen):
-            options.append(key)
-            seen.add(tuple(plan["selected"]))
+        if plan:
+            identity = _deck_identity(run, plan)
+            if identity not in seen:
+                options.append(key)
+                summaries[key] = _describe(game, run, plan)
+                seen.add(identity)
+    state["summaries"] = summaries
     run["relic_offer"] = {"title": TITLE, "options": options, "rerolls_left": 0}
     run["relic_picks"] = 1
 
 
-def _describe(game, run, key, plan):
+def _chosen_cards(run, plan):
     pool = [*run["pool"], *([plan["card"]] if plan["card"] is not None else [])]
-    before = set(run.get("selected") or ())
-    after = set(plan["selected"])
-    names = lambda indexes: ", ".join(game.BY_ID[pool[i]]["name"] for i in sorted(indexes))
-    title = NAMES[key]
-    if after - before:
-        title += " · In: " + names(after - before)
-    if before - after:
-        title += " · Out: " + names(before - after)
-    if before == after:
-        title += " · Keep your current cards"
-    if plan["card"] is not None:
-        title += " · Includes one common from an eligible starter pack"
-    return title
+    return [pool[index] for index in plan["selected"]]
+
+
+def _deck_identity(run, plan):
+    return tuple(sorted(Counter(_chosen_cards(run, plan)).items()))
+
+
+def _describe(game, run, plan):
+    before = Counter(run["pool"][index] for index in run.get("selected", ()))
+    after = Counter(_chosen_cards(run, plan))
+    counts = dict(monsters=0, spells=0, traps=0, extra=0)
+    for card, copies in after.items():
+        kind = int(game.BY_ID[card].get("data", {}).get("type") or 0)
+        role = "extra" if game.is_extra(card) else "monsters" if kind & 1 else "spells" if kind & 2 else "traps"
+        counts[role] += copies
+    safeguarded = (set(run.get("guaranteed", ())) | set(run.get("golden_cards") or ())
+                   | {run.get("golden_card")})
+    return {**counts, "before_main": sum(n for card, n in before.items() if not game.is_extra(card)),
+            "added": list((after - before).elements()), "removed": list((before - after).elements()),
+            "retained": sorted(card for card in before.keys() & after.keys() if card in safeguarded),
+            "supplement": plan["card"]}
 
 
 def choose(game, run, key):
@@ -156,7 +170,7 @@ def choose(game, run, key):
         plan = _trial(game, run, key)
         if plan is None:
             raise ValueError("That starter deck is no longer available.")
-        state["preview"] = {"style": key, "plan": plan}
-        run["relic_offer"] = {"title": _describe(game, run, key, plan),
+        state["preview"] = {"style": key, "plan": plan, "display": _describe(game, run, plan)}
+        run["relic_offer"] = {"title": NAMES[key],
                               "options": [CONFIRM, BACK], "rerolls_left": 0}
     return key
