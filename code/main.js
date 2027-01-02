@@ -146,6 +146,7 @@ export default async function installRelayContracts(api) {
   showServiceChoices();
   showTabletPreviews(api);
   showStarterPreviews(api);
+  continueForgeRewards(api);
   labelRivalRewards();
   showCharacterMastery(api);
   if (api.options?.relay_contract === "off_contracts_off") return;
@@ -517,6 +518,31 @@ function showServiceChoices() {
   if (!document.documentElement) return;
   const refresh = () => document.querySelectorAll("dialog[open]").forEach(adaptServiceChoices);
   new MutationObserver(refresh).observe(document.documentElement, { childList: true, subtree: true });
+  refresh();
+}
+
+export function forgeReceiptContinuation(dialog, run, handled) {
+  const offer = run?.reward_slots;
+  const receipt = run?.duel?.id;
+  if (!receipt || offer?.duel !== receipt || offer.kind !== "deck"
+      || !offer.pending || !offer.powered_forge_pick) return null;
+  const tally = dialog.querySelector(".reward-tally");
+  const next = dialog.querySelector('.reward-tally button[data-do="reward-slots"]');
+  if (!tally || !next || next.disabled || handled.has(tally)) return null;
+  handled.add(tally);
+  tally.hidden = true;
+  return next;
+}
+
+function continueForgeRewards(api) {
+  const handled = new WeakSet();
+  const refresh = () => {
+    const dialog = document.querySelector("dialog[open] .reward-tally")?.closest("dialog");
+    if (dialog) forgeReceiptContinuation(dialog, api.state?.()?.run, handled)?.click();
+  };
+  new MutationObserver(refresh).observe(document.documentElement, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["open"],
+  });
   refresh();
 }
 
