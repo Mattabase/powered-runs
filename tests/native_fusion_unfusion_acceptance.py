@@ -116,6 +116,27 @@ for seat in (0, 1):
     relic_fusions.fuse(room.shared)
     assert room.shared["artifacts"] == list(parts)
     assert all(r["artifacts"] == list(parts) for r in room.players)
+    room.leave_shop()
+    room.routes()
+    room.phase = "duel"
+    for index, player in enumerate(room.players):
+        player.update(stage="duel", opponent=player["routes"][index],
+                      duel={"id":f"separated-parts-duel-{seat}-{index}","round":room.shared["round"]})
+    room.finish(0, 7000, [])
+    room = TagCampaign.restore(room.checkpoint())
+    assert room.shared["artifacts"] == list(parts)
+    assert room.shared[nf.RECORDS][result]["active"] is False
+    for player in room.players:
+        player.update(relic_offer=None, relic_picks=0)
+        (player.get("reward_slots") or {}).update(pending=False)
+    balance = room.shared["gold"]
+    room.apply(0,"relic-pick",unfusion.OPEN)
+    room.apply(0,"relic-pick",result)
+    room.apply(0,"relic-pick",unfusion.APPROVE)
+    room.apply(1,"relic-pick",unfusion.APPROVE)
+    assert room.shared["artifacts"] == [result]
+    assert room.shared[nf.RECORDS][result]["inputs"] == receipt["inputs"]
+    assert room.shared["gold"] == balance
     print("PASS actual Tag Teamwork shop purchase, restore and shared consent",seat)
 assert not [issue for issue in mod_hooks.problems if "Powered Runs" in issue], mod_hooks.problems
 
