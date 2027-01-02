@@ -4,6 +4,7 @@ from functools import wraps
 
 
 def install():
+    import storage
     from tag_campaign import TagCampaign
 
     original = TagCampaign.view
@@ -15,11 +16,15 @@ def install():
     def finish(room, *args, **kwargs):
         lengths = [len(run.get("timeline", ())) for run in room.players]
         result = original_finish(room, *args, **kwargs)
-        for run, previous in zip(room.players, lengths):
+        for seat, (run, previous) in enumerate(zip(room.players, lengths)):
             timeline = run.get("timeline", ())
             if len(timeline) == previous + 1:
                 # Shared bonuses settle after the native duel row is written.
                 timeline[-1]["coins"] = run["last_gold"]
+                if room.phase in ("complete", "gameover"):
+                    # Refresh the same native history row after shared settlement.
+                    with room.scope(seat):
+                        storage.archive_run(run)
         return result
 
     @wraps(original)

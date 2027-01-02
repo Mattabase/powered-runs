@@ -13,7 +13,7 @@ import reward_slots
 import run_timeline
 import storage
 from tag_campaign import TagCampaign
-from mods.m_powered_runs import trials
+from mods.m_powered_runs import elite, expedition, trials
 
 options = mod_events.options()["powered-runs"]
 options.update(mastery_quick_start="fast_trials", starting_relics="off", millennium_starters="off",
@@ -97,6 +97,12 @@ for visit in range(run_timeline.length(room.players[0])):
     room.routes()
     for seat, player in enumerate(room.players):
         player.update(stage="duel", opponent=player["routes"][seat], duel={"id":f"trial-tag-{visit}-{seat}","round":visit})
+    if visit == run_timeline.length(room.players[0]) - 1:
+        lead = room.players[0]
+        # Stage a saved cash expedition on the final route to exercise late settlement.
+        loop, index = elite._visit(lead)
+        lead[expedition.STATE] = {"loop": loop, "step": 2, "payoff": "coins"}
+        lead[expedition.MARK] = {"visit": [loop, index], "choices": {str(lead["opponent"]): ["finish", "Supply chest"]}}
     room.phase = "duel"
     room.finish(0, 8000, [])
     if room.phase == "shop":
@@ -113,4 +119,12 @@ assert room.phase == "complete"
 assert room.players[0][trials.STATE]["status"] == "complete"
 assert trials.HOLD in trials.unlocked(room.profiles[0])
 assert trials.HOLD not in trials.unlocked(room.profiles[1])
+for seat, player in enumerate(room.players):
+    assert player["last_rewards"]["Expedition complete"] == expedition.COINS
+    with room.scope(seat):
+        rows = [row for row in storage.profile()["run_history"]
+                if row["id"] == f"{player['history_id']}:{player.get('loop', 0)}"]
+    assert len(rows) == 1
+    assert rows[0]["gold"] == room.shared["gold"]
+    assert rows[0]["timeline"][-1]["coins"] == player["last_gold"]
 print("PASS optional Trial entry, threshold, loss, skipped round, complete and account merge")
