@@ -11,7 +11,7 @@ import mod_hooks
 import storage
 from random import Random
 from tag_campaign import TagCampaign
-from mods.m_powered_runs import corruption, rest
+from mods.m_powered_runs import corruption, paths, rest
 
 def open_rest(team):
     run = team[0]
@@ -80,4 +80,21 @@ corruption._settle(tag.shared, tag.players, [0, 2], 4000)
 corruption._settle(tag.shared, tag.players, [0, 2], 4000)
 assert tag.shared["gold"] == gold + corruption.active(tag.players[0])["coins"]
 assert all(player["last_rewards"]["Ember Reliquary"] == tag.shared["gold"] - gold for player in tag.players)
+
+tag = TagCampaign([0, 1], [profile, profile], seed=639, easy=True)
+for player in tag.players:
+    campaign.fill_picks(player)
+    player.update(relic_offer=None, relic_picks=0)
+    player[paths.STATE] = {"key": "merchant", "rank": 1}
+    player.pop(paths.PENDING, None)
+tag.shared["round"] = 1
+tag.sync()
+tag.routes()
+corruption.accept(tag.players, corruption.TAKE, corruption.terms(tag.players[0], corruption.TAKE))
+tag.phase = "duel"
+for seat, player in enumerate(tag.players):
+    player.update(stage="duel", opponent=player["routes"][seat], duel={"id":f"reliquary-qualify-{seat}"})
+tag.finish(0, 5000, [])
+assert tag.players[0][corruption.STATE]["qualified"]
+assert corruption.PURIFY in tag.players[0]["relic_offer"]["options"]
 print("PASS corrupted rest choice, recorded purity trial, Tag consent and once-only reward")

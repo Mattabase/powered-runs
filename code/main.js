@@ -843,16 +843,25 @@ function showShopUnfusion(api) {
       existing?.remove();
       return;
     }
-    if (existing) return;
+    if (existing?.dataset.available === String(Boolean(eligible))) return;
+    existing?.remove();
+    if (!eligible) {
+      const notice = document.createElement("small");
+      notice.dataset.poweredUnfusionShop = "";
+      notice.dataset.available = "false";
+      notice.textContent = "Unfusion unavailable · The shop needs a recorded, reversible set of materials.";
+      row.before(notice);
+      return;
+    }
     const open = document.createElement("button");
     open.type = "button";
     open.dataset.poweredUnfusionShop = "";
+    open.dataset.available = "true";
     open.dataset.do = "relic-pick";
     open.dataset.relic = "powered_unfusion_open";
     open.textContent = run.powered_unfusion_native?.some(entry => entry.operation === "refuse")
       ? "Unfuse or re-fuse relic" : "Unfuse relic";
-    open.disabled = !eligible;
-    open.title = eligible ? "Review recorded fusion materials" : "These fusions lack an eligible material and effect receipt.";
+    open.title = "Review recorded fusion materials";
     row.before(open);
   };
   new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});

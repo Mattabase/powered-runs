@@ -130,6 +130,15 @@ def install():
         output = orig_finish(room, winner, lp, events, reason)
         if qualifies and active(room.players[0]):
             _settle(room.shared, room.players, visit, lp)
+            from . import rest
+
+            host = room.players[0]
+            offer = host.get("relic_offer") or {}
+            # Rest can queue inside the native finish before this wrapper
+            # records the victory that qualifies the Reliquary.
+            if (offer.get("title") == rest.TITLE and terms(host, PURIFY)
+                    and PURIFY not in offer["options"]):
+                offer["options"].append(PURIFY)
             room.sync()
         return output
 
