@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pendingVictoryChoices, runDashboard } from "../code/main.js";
+import { openingDeckSummary, pendingVictoryChoices, runDashboard } from "../code/main.js";
+
+test("summarizes only the selected Main Deck and ignores Extra Deck monsters",()=>{
+  const cards=new Map([
+    [1,{data:{type:1,level:4}}], [2,{data:{type:1,level:7}}],
+    [3,{data:{type:0x41,level:8}}], [4,{data:{type:2,level:0}}],
+  ]);
+  assert.equal(openingDeckSummary({pool:[1,2,3,4],selected:[0,1,2,3]},cards),
+    "3 main cards · 1 Level 1–4 monsters · 1 Level 5+ monsters");
+  assert.equal(openingDeckSummary({pool:[9],selected:[0]},cards),null);
+});
 
 test("keeps pending reward prompts in order and leaves closed rewards out",()=>{
   assert.deepEqual(pendingVictoryChoices({

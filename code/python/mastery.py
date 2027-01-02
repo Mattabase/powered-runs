@@ -82,6 +82,9 @@ def _credit(run, result, won, boss):
         ledger[key] = _receipts({**previous, receipt: 1 + int(won) + int(won and boss)})
         profile[PROFILE_KEY] = ledger
         storage.write(storage.ROOT / "profile.json", profile)
+        gained = min(RECEIPT_LIMIT, sum(ledger[key].values())) - sum(previous.values())
+        record = run.setdefault(RUN_KEY, {})
+        record["xp_gained"] = record.get("xp_gained", 0) + gained
 
 
 def _available(run, choices):

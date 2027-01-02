@@ -589,7 +589,18 @@ function continueForgeRewards(api) {
   refresh();
 }
 
-export function runDashboard(state) {
+export function openingDeckSummary(run, cards) {
+  const active = (run?.selected || []).map(index => cards.get(run.pool?.[index])?.data);
+  if (!active.length || active.some(data => !Number.isInteger(data?.type))) return null;
+  const main = active.filter(data => !(data.type & (0x40 | 0x2000 | 0x800000 | 0x4000000)));
+  const monsters = main.filter(data => data.type & 1);
+  if (!main.length || monsters.some(data => !Number.isInteger(data.level))) return null;
+  const low = monsters.filter(data => data.level >= 1 && data.level <= 4).length;
+  const high = monsters.filter(data => data.level >= 5).length;
+  return `${main.length} main cards · ${low} Level 1–4 monsters · ${high} Level 5+ monsters`;
+}
+
+export function runDashboard(state, content) {
   const run = state?.run;
   if (!run) return [];
   const team = run.history_mode === "tag";
@@ -619,6 +630,21 @@ export function runDashboard(state) {
   const account = run.powered_bank_overview || state.profile?.powered_coin_bank;
   if (Number.isFinite(account?.coins)) rows.push(["Your Bank savings", `${account.coins.toLocaleString()} coins`]);
   if (run.relic_offer?.title) rows.push(["Your pending choice", run.relic_offer.title]);
+  if (team && run.powered_teammate_status) rows.push(["Teammate", run.powered_teammate_status]);
+  if (Array.isArray(content?.cards) && run.selected?.length) {
+    const summary = openingDeckSummary(run, new Map(content.cards.map(card => [Number(card.id), card])));
+    if (summary) rows.push(["Your active deck", summary]);
+  }
+  if (["complete", "gameover"].includes(run.stage)) {
+    rows.push(["Run result", run.stage === "complete" ? "Campaign complete" : "Run ended"]);
+    const won = (run.history || []).filter(result => result.winner === 0).length;
+    rows.push(["Duels won", String(won)]);
+    rows.push(["Monsters upgraded", String(Object.keys(run.powered_card_upgrades || {}).length)]);
+    if (Number.isInteger(run.powered_mastery?.xp_gained)) {
+      rows.push(["Character mastery gained", `+${run.powered_mastery.xp_gained} XP`]);
+    }
+    if (run.powered_campaign_trial?.status) rows.push(["Campaign Trial", run.powered_campaign_trial.status]);
+  }
   return rows;
 }
 
@@ -665,13 +691,16 @@ function showRewardQueue(api) {
 
 function showRunDashboard(api) {
   const refresh = () => {
-    const anchor = document.querySelector('.shop-layout, .tag-shop-turn, button[data-tag="shop-lock"][data-intent="next"], .closed-shop-page .shop-next, .page .routes');
+    const run = api.state?.()?.run;
+    const ending = ["complete", "gameover"].includes(run?.stage);
+    const anchor = document.querySelector(ending ? ".run-end[data-run-outcome], .tag-run-card" :
+      '.shop-layout, .tag-shop-turn, button[data-tag="shop-lock"][data-intent="next"], .closed-shop-page .shop-next, .page .routes');
     if (!anchor || anchor.parentElement.querySelector(":scope > [data-powered-run-dashboard]")) return;
-    if (!api.state?.()?.run) return;
+    if (!run) return;
     const launch = document.createElement("button");
     launch.type = "button";
     launch.dataset.poweredRunDashboard = "";
-    launch.textContent = "Run overview";
+    launch.textContent = ending ? "Run recap" : "Run overview";
     launch.addEventListener("click", () => {
       if (document.querySelector("dialog[open]")) return;
       const panel = document.createElement("dialog");
@@ -679,13 +708,13 @@ function showRunDashboard(api) {
       panel.setAttribute("aria-labelledby", "powered-run-dashboard-heading");
       const heading = document.createElement("h2");
       heading.id = "powered-run-dashboard-heading";
-      heading.textContent = "Run overview";
+      heading.textContent = launch.textContent;
       const close = document.createElement("button");
       close.type = "button";
       close.textContent = "Close overview";
       close.addEventListener("click", () => panel.close());
       const list = document.createElement("dl");
-      for (const [label, value] of runDashboard(api.state?.())) {
+      for (const [label, value] of runDashboard(api.state?.(), api.content?.())) {
         const term = document.createElement("dt");
         const detail = document.createElement("dd");
         term.textContent = label;
