@@ -525,7 +525,7 @@ export function forgeReceiptContinuation(dialog, run, handled) {
   const offer = run?.reward_slots;
   const receipt = run?.duel?.id;
   if (!receipt || offer?.duel !== receipt || offer.kind !== "deck"
-      || !offer.pending || !offer.powered_forge_pick) return null;
+      || !offer.pending || !(offer.powered_forge_pick || offer.powered_evolution_pick)) return null;
   const tally = dialog.querySelector(".reward-tally");
   const next = dialog.querySelector('.reward-tally button[data-do="reward-slots"]');
   if (!tally || !next || next.disabled || handled.has(tally)) return null;
@@ -538,7 +538,12 @@ function continueForgeRewards(api) {
   const handled = new WeakSet();
   const refresh = () => {
     const dialog = document.querySelector("dialog[open] .reward-tally")?.closest("dialog");
-    if (dialog) forgeReceiptContinuation(dialog, api.state?.()?.run, handled)?.click();
+    const run = api.state?.()?.run;
+    if (dialog) forgeReceiptContinuation(dialog, run, handled)?.click();
+    if (run?.reward_slots?.powered_evolution_pick) {
+      const heading = document.querySelector("dialog[open]:has(.reward-screen.engine-rewards) h2");
+      if (heading?.textContent === "Victory deck choice") heading.textContent = "Deck evolution";
+    }
   };
   new MutationObserver(refresh).observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ["open"],

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def native_choice_pending(players):
-    return any(run.get("powered_forge_choices") or
+    return any(run.get("powered_forge_choices") or run.get("powered_evolution_pending") or
                ((offer := (run.get("reward_slots") or {})).get("kind") == "deck" and offer.get("pending"))
                for run in players)
 

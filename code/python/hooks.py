@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions, duel_contracts, expedition, corruption
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions, duel_contracts, expedition, corruption, evolution
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -113,6 +113,7 @@ def on_cards_installed(game):
     duel_contracts.install()
     expedition.install()
     corruption.install()
+    evolution.install(game)
     path_perks.install(game)
 
 
