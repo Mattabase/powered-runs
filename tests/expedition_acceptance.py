@@ -96,6 +96,7 @@ tag = finish_tag(tag, "finish", 1)
 assert tag.shared["gold"] > before
 assert all(p["last_rewards"]["Expedition complete"] == 65 for p in tag.players)
 assert all(p["last_gold"] == tag.shared["gold"] - before for p in tag.players)
+assert all(p["timeline"][-1]["coins"] == p["last_gold"] for p in tag.players)
 wallet = tag.shared["gold"]
 expedition._coins(tag.shared, tag.players)
 assert tag.shared["gold"] == wallet

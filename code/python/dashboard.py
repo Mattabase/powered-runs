@@ -1,4 +1,4 @@
-"""Read-only team readiness for the run overview."""
+"""Team readiness and settled coin totals for the run overview."""
 
 from functools import wraps
 
@@ -9,6 +9,18 @@ def install():
     original = TagCampaign.view
     if getattr(original, "_powered_dashboard", False):
         return
+    original_finish = TagCampaign.finish
+
+    @wraps(original_finish)
+    def finish(room, *args, **kwargs):
+        lengths = [len(run.get("timeline", ())) for run in room.players]
+        result = original_finish(room, *args, **kwargs)
+        for run, previous in zip(room.players, lengths):
+            timeline = run.get("timeline", ())
+            if len(timeline) == previous + 1:
+                # Shared bonuses settle after the native duel row is written.
+                timeline[-1]["coins"] = run["last_gold"]
+        return result
 
     @wraps(original)
     def view(room, seat):
@@ -26,3 +38,4 @@ def install():
 
     view._powered_dashboard = True
     TagCampaign.view = view
+    TagCampaign.finish = finish
