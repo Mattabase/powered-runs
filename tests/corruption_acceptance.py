@@ -51,7 +51,8 @@ campaign.routes(solo, Random(19))
 solo.update(stage="duel", opponent=solo["routes"][0], duel={"id": "purified-normal-finish"})
 campaign.finish_duel(solo, {"protocol": 1, "id": "purified-normal-finish", "winner": 0, "lp": 7100}, Random(18))
 import reward_slots
-reward_slots.settle(solo)
+while (offer := solo.get("reward_slots") or {}).get("pending"):
+    reward_slots.accept(solo, len(offer["choices"]) - 1 if offer.get("kind") == "deck" else None)
 assert solo["last_rewards"]["Ember Reliquary"] == state["coins"]
 
 profile = storage.profile()
