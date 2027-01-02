@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -151,7 +151,7 @@
       "id": "tag_workshop_service",
       "hint": "Tune mystery events in Solo and Tag. Rewards include coins, healing, cards, upgrades, transforms, and larger next-duel hands.",
       "default": "rich",
-      "label": "Tag Workshop rewards and mystery events",
+      "label": "Tag Workshop rewards and mystery events and expeditions",
       "type": "choice",
       "choices": [
         {
@@ -201,6 +201,18 @@
         {
           "value": "repair_mystery_off",
           "label": "Up to 1,500 team LP · Mysteries off"
+        },
+        {
+          "value": "varied_mystery_standard_expeditions_off",
+          "label": "Coins and repair on separate routes · Standard mysteries · Expeditions off"
+        },
+        {
+          "value": "rich_expeditions_off",
+          "label": "40 team coins · Powerful mysteries · Expeditions off"
+        },
+        {
+          "value": "rich_mystery_off_expeditions_off",
+          "label": "40 team coins · Mysteries off · Expeditions off"
         }
       ]
     },

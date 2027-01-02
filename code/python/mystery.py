@@ -40,7 +40,7 @@ def _mark(run, rewards, workshop=()):
     from . import scout
 
     run.pop(MARK, None)
-    option = mod_events.options().get("powered-runs", {}).get("tag_workshop_service", "varied")
+    option = mod_events.options().get("powered-runs", {}).get("tag_workshop_service", "varied").removesuffix("_expeditions_off")
     if (
         option.endswith("_mystery_off") or run_timeline.is_boss(run)
         or run.get("challenge_level", 0) < 0 or run.get("secret_challenge")

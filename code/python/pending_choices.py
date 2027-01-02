@@ -20,7 +20,7 @@ def install():
     import reward_slots
     import storage
     from tag_campaign import TagCampaign
-    from . import bank, mystery, paths, piece_hunt, rest, tablet
+    from . import bank, mystery, paths, piece_hunt, rest, tablet, expedition
 
     def advance(players):
         lead = players[0]
@@ -33,6 +33,7 @@ def install():
         piece_hunt._queue(lead)
         mystery._queue(lead)
         tablet.queue(players)
+        expedition.queue(lead)
 
     original_accept = reward_slots.accept
     if getattr(original_accept, "_powered_pending_choices", False):
