@@ -13,7 +13,7 @@ import reward_slots
 import run_timeline
 import storage
 from tag_campaign import TagCampaign
-from mods.m_powered_runs import elite, expedition, trials
+from mods.m_powered_runs import elite, expedition, starter, trials
 
 options = mod_events.options()["powered-runs"]
 options.update(mastery_quick_start="fast_trials", starting_relics="off", millennium_starters="off",
@@ -88,11 +88,11 @@ for seat, player in enumerate(room.players):
         if not offer:
             break
         offered = offer["options"]
-        key = (trials.HOLD if seat == 0 else trials.SKIP) if offer["title"] == trials.TITLE else next(
+        key = (trials.HOLD if seat == 1 else trials.SKIP) if offer["title"] == trials.TITLE else next(
             (key for key in offered if key.endswith("_confirm")), offered[0])
         room.apply(seat, "relic-pick", key)
-assert room.players[0][trials.STATE]["status"] == "active"
-assert room.players[1][trials.STATE]["status"] == "skipped"
+assert room.players[1][trials.STATE]["status"] == "active"
+assert room.players[0][trials.STATE]["status"] == "skipped"
 for visit in range(run_timeline.length(room.players[0])):
     room.routes()
     for seat, player in enumerate(room.players):
@@ -116,9 +116,9 @@ for visit in range(run_timeline.length(room.players[0])):
     if visit == 4:
         room = TagCampaign.restore(room.checkpoint())
 assert room.phase == "complete"
-assert room.players[0][trials.STATE]["status"] == "complete"
-assert trials.HOLD in trials.unlocked(room.profiles[0])
-assert trials.HOLD not in trials.unlocked(room.profiles[1])
+assert room.players[1][trials.STATE]["status"] == "complete"
+assert trials.HOLD in trials.unlocked(room.profiles[1])
+assert trials.HOLD not in trials.unlocked(room.profiles[0])
 
 
 def check_archives(tag, result):
@@ -143,3 +143,39 @@ lost.finish(1, 0, [])
 assert lost.phase == "gameover"
 check_archives(lost, "lost")
 print("PASS Trial qualification, account merge and both seats' terminal Tag archives")
+
+
+# Put the earned guest profile at seat zero for a new run. A bounded fixture
+# pool puts tribute monsters in the auto deck and leaves weak starters to test
+# a genuinely distinct option independently of random pack draws.
+mod_events.options()['powered-runs']['mastery_quick_start'] = 'fast'
+room = TagCampaign([1, 1], room.profiles[::-1], seed=152, easy=True)
+run = room.players[0]
+guaranteed = run['guaranteed'][:]
+monsters = [(cid, card) for cid, card in campaign.BY_ID.items() if cid not in guaranteed
+            and card['data'].get('type', 0) & 1 and not campaign.is_extra(cid)]
+weak = [cid for cid, card in monsters if campaign.normal_starter(cid) and card['atk'] <= 200 and card['defense'] <= 300][:18]
+strong = [cid for cid, card in monsters if card['level'] > 4 and card['atk'] >= 2650][:25]
+for seat, player in enumerate(room.players):
+    player.update(pool=guaranteed+weak+strong, selected=list(range(len(guaranteed))), relic_offer=None, guaranteed=guaranteed)
+    player[starter.STATE] = {'pending': True}
+    with room.scope(seat):
+        starter.queue(campaign, player)
+assert starter.TACTICAL in room.players[0]['relic_offer']['options']
+assert starter.TACTICAL not in room.players[1]['relic_offer']['options']
+room.apply(0, 'relic-pick', starter.TACTICAL)
+room = TagCampaign.restore(room.checkpoint())
+expected = room.players[0][starter.STATE]['preview']['plan']['selected'][:]
+other = room.players[1]['selected'][:]
+room.apply(0, 'relic-pick', starter.CONFIRM)
+assert room.players[0]['selected'] == expected
+assert room.players[1]['selected'] == other
+assert not campaign.validate(room.players[0])
+print('PASS distinct Low-curve preview and exact legal confirmation across a seat-scoped checkpoint')
+with room.scope(0):
+    player = room.players[0]
+    player.update(pool=guaranteed+weak, selected=list(range(len(guaranteed))), relic_offer=None)
+    player[starter.STATE] = {'pending': True}
+    starter.queue(campaign, player)
+    assert starter.TACTICAL not in player['relic_offer']['options']
+print('PASS identical Low-curve variant is omitted')
