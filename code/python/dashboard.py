@@ -2,6 +2,8 @@
 
 from functools import wraps
 
+from . import bank
+
 
 def install():
     import storage
@@ -16,6 +18,10 @@ def install():
     def finish(room, *args, **kwargs):
         lengths = [len(run.get("timeline", ())) for run in room.players]
         result = original_finish(room, *args, **kwargs)
+        if room.phase in ("complete", "gameover") and all(
+            len(run.get("timeline", ())) == previous + 1 for run, previous in zip(room.players, lengths)
+        ):
+            bank.finish_tag(room)
         for seat, (run, previous) in enumerate(zip(room.players, lengths)):
             timeline = run.get("timeline", ())
             if len(timeline) == previous + 1:

@@ -14,6 +14,9 @@ MOD_ID = "powered-runs"
 BANK = "powered_coin_bank"
 ACCOUNT_ID = "powered_bank_account_id"
 PAYOUT = "powered_bank_payout"
+EXTRA_PAYOUT = "powered_bank_extra_payout"
+TERMINAL = "powered_bank_terminal"
+DEFAULT_MODE = "150_auto50"
 TAG_DEPOSIT = "powered_tag_bank_deposit"
 TAG_PROPOSAL = "powered_tag_bank_proposal"
 TAG_PASS = "powered_tag_bank_passed"
@@ -31,6 +34,7 @@ WITHDRAW = {"powered_bank_withdraw_25": 25, "powered_bank_withdraw_50": 50,
 MANUAL_CHOICES = {*WITHDRAW, KEEP}
 DEPOSIT_CHOICES = {"powered_bank_tag_25": 25, "powered_bank_tag_50": 50}
 PICK_DEPOSIT = "powered_bank_pick_deposit"
+OPEN = "powered_bank_shop_open"
 
 
 
@@ -39,8 +43,21 @@ def _options():
 
 
 def _cap():
-    value = _options().get("bank_cap", "150").removesuffix("_manual")
+    value = _options().get("bank_cap", DEFAULT_MODE).split("_", 1)[0]
     return {"0": 0, "75": 75, "150": 150, "300": 300}.get(value, 150)
+
+
+def _automatic_limit():
+    mode = _options().get("bank_cap", DEFAULT_MODE)
+    if mode.endswith("_manual"):
+        return 0
+    return {"auto0": 0, "auto25": 25, "auto50": 50, "autoall": bank_ledger.MAX_BALANCE}.get(
+        mode.partition("_")[2], _cap()
+    )
+
+
+def _auto_save():
+    return "_auto" in _options().get("bank_cap", DEFAULT_MODE)
 
 
 def _ledger(profile):
@@ -73,6 +90,17 @@ def _install_tag_transport(backend):
     def dispatch(raw):
         request = json.loads(raw)
         action = request.get("action")
+        if action == "mod:powered-runs:bank-sync":
+            value = request.get("value") or {}
+            profile = storage.profile()
+            ledger = value.get(BANK)
+            if (not isinstance(ledger, dict) or ledger.get("format") != 2
+                    or not profile.get(ACCOUNT_ID) or value.get(ACCOUNT_ID) != profile[ACCOUNT_ID]):
+                return backend.partial({"saved": False})
+            updated = _resume_profile(profile, value, 1)
+            if updated != profile:
+                storage.write(storage.ROOT / "profile.json", updated)
+            return backend.partial({"saved": True}, persist=updated != profile)
         if action == "tag-resume":
             value = request.get("value") or {}
             profiles = value.get("profiles")
@@ -88,7 +116,7 @@ def _install_tag_transport(backend):
                     raw = json.dumps(request)
         result = original_dispatch(raw)
         room = backend.tag_session
-        if room and action in ("tag-command", "tag-resume", "tag-restore"):
+        if room and action in ("tag-command", "tag-resume", "tag-restore", "tag-finish"):
             current = storage.profile()
             updated = _resume_profile(current, room.profiles[0], 0)
             if updated != current:
@@ -105,39 +133,46 @@ def _put(profile, value):
 
 
 def stock(items, run=None):
-    if not _cap():
-        items[:] = [item for item in items if item.get("id") != ITEM_ID]
-        return
     account = _account(storage.profile())
-    if run is not None and run.get("history_mode") != "tag":
-        run["powered_bank_overview"] = account
     balance = account["coins"]
     interest = paths.merchant_interest(run or {}) if not (run or {}).get(RUN_RECEIPTS) else 0
+    reason = ("Enable Bank capacity and opening payout in Powered Runs settings." if not _cap()
+              else "Bank paused because saved receipts disagree." if account["blocked"]
+              else "You need at least 25 coins for a shop deposit." if (run or {}).get("gold", 0) < 25
+              else "Your Bank has less than 25 coins of free space." if _cap() - balance < 25
+              else "Choose a shop deposit to save coins for the next run.")
+    if run is not None and run.get("history_mode") != "tag":
+        run["powered_bank_overview"] = account
+        run["powered_bank_shop"] = _shop_details(account, interest, reason)
     for item in items:
         if item.get("id") == ITEM_ID:
             item["name"] = f"Bank · {balance} coins saved"
-            item["text"] = ("Bank paused because saved receipts disagree." if account["blocked"]
-                            else f"{balance} saved · {max(0, _cap() - balance)} free space "
-                            f"· {'choose your next-run payout' if _manual() else 'auto-paid on your next run'}"
-                            f" · Next-run limit {min(balance, _cap())} · Available Merchant interest up to {interest}.")
+            item["text"] = reason
 
 
 def _apply_payout(run):
     if not _cap():
         return
-    credits = bank_ledger.plan_claim(_ledger(storage.profile()), _cap())
-    if _manual() and credits:
-        run[MANUAL] = {"pending": True, "credits": credits}
-        _queue_manual(run)
-        return
+    ledger = _ledger(storage.profile())
+    credits = bank_ledger.plan_claim(ledger, _automatic_limit())
     if credits:
         coins = sum(credits.values())
-        run[PAYOUT] = {"id": uuid4().hex, "coins": coins, "credits": credits}
+        identity = "opening:" + run[ORIGIN]
+        run[PAYOUT] = {"id": identity, "coins": coins, "credits": credits, "automatic": True}
         run["gold"] += coins
+        ledger = bank_ledger.claim(ledger, identity, credits)
+    limit = bank_ledger.MAX_BALANCE if _auto_save() else _cap()
+    if _offers_withdrawal() and (remaining := bank_ledger.plan_claim(ledger, limit)):
+        run[MANUAL] = {"pending": True, "credits": remaining}
+        _queue_manual(run)
 
 
 def _manual():
-    return _options().get("bank_cap", "150").endswith("_manual")
+    return _options().get("bank_cap", DEFAULT_MODE).endswith("_manual")
+
+
+def _offers_withdrawal():
+    return _manual() or _auto_save()
 
 
 def _queue_manual(run):
@@ -148,13 +183,18 @@ def _queue_manual(run):
     total = sum(plan["credits"].values())
     options = [key for key, limit in WITHDRAW.items()
                if limit in (25, 50) and limit < total]
-    run["relic_offer"] = {"title": f"Bank withdrawal · {total} coins available this run",
+    automatic = (run.get(PAYOUT) or {})
+    paid = automatic.get("coins", 0) if automatic.get("automatic") and not automatic.get("rejected") else 0
+    title = f"Bank withdrawal · {total} coins available this run"
+    if paid:
+        title += f" · {paid} coins already paid automatically"
+    run["relic_offer"] = {"title": title,
                           "options": [*options, "powered_bank_withdraw_all", KEEP], "rerolls_left": 0}
     run["relic_picks"] = 1
 
 
 def _tag_manual(room):
-    if not _manual() or room.phase != "draft":
+    if not _offers_withdrawal() or room.phase != "draft":
         return
     for player, profile in zip(room.players, room.profiles):
         if player.get("round") != 0 or player.get("history") or player.get("challenge_level", 0) < 0:
@@ -164,7 +204,8 @@ def _tag_manual(room):
             continue
         if ((player.get("relic_offer") or {}).get("title") or "").startswith("Bank withdrawal"):
             _clear_tag_offer(player)
-        credits = bank_ledger.plan_claim(_ledger(profile), _cap())
+        limit = bank_ledger.MAX_BALANCE if _auto_save() else _cap()
+        credits = bank_ledger.plan_claim(_ledger(profile), limit)
         if credits:
             if not player.get(ORIGIN):
                 player[ORIGIN] = uuid4().hex
@@ -200,23 +241,25 @@ def _claim_manual(run, key, profile, wallet):
     if applied is None:
         raise ValueError("Those savings are no longer available. Keep the remaining coins to continue.")
     run[MANUAL] = {"id": identity, "coins": paid}
-    run[PAYOUT] = {"id": identity, "coins": paid, "credits": amounts}
+    payout_key = EXTRA_PAYOUT if (run.get(PAYOUT) or {}).get("automatic") else PAYOUT
+    run[payout_key] = {"id": identity, "coins": paid, "credits": amounts}
     _clear_tag_offer(run)
     return {**profile, BANK: applied}, paid
 
 
 def _reconcile_payout(run):
-    payout = run.get(PAYOUT) or {}
-    if "credits" not in payout or payout.get("rejected"):
-        return
-    profile = storage.profile()
-    current = _ledger(profile)
-    applied = bank_ledger.claim(current, payout["id"], payout["credits"])
-    if applied is None:
-        run["gold"] -= payout["coins"]
-        payout["rejected"] = True
-    elif applied != current:
-        _put(profile, applied)
+    for key in (PAYOUT, EXTRA_PAYOUT):
+        payout = run.get(key) or {}
+        if "credits" not in payout or payout.get("rejected"):
+            continue
+        profile = storage.profile()
+        current = _ledger(profile)
+        applied = bank_ledger.claim(current, payout["id"], payout["credits"])
+        if applied is None:
+            run["gold"] -= payout["coins"]
+            payout["rejected"] = True
+        elif applied != current:
+            _put(profile, applied)
 
 
 def _tag_amount():
@@ -237,13 +280,135 @@ def _tag_terms(room, selected=None):
     return {"amount": amount, "credits": credits}
 
 
-def _offer_tag(room, terms):
-    room.players[0][TAG_PROPOSAL] = {**terms, "ready": [False, False]}
+def _offer_tag(room, terms, in_shop=False):
+    room.players[0][TAG_PROPOSAL] = {**terms, "ready": [False, False], "in_shop": in_shop}
     for seat, player in enumerate(room.players):
         title = (f"Tag Bank · Spend {2 * terms['amount']} team coins · "
                  f"Save {terms['credits'][seat]} in your Bank · Interest +{terms['credits'][seat] - terms['amount']}")
         player["relic_offer"] = {"title": title, "options": list(RESPONSES), "rerolls_left": 0}
         player["relic_picks"] = 1
+
+
+def _deposit_options(room):
+    setting = _options().get("bank_tag", "off")
+    return [key for key, amount in DEPOSIT_CHOICES.items()
+            if setting in ("choose", str(amount)) and _tag_terms(room, amount)]
+
+
+def _shop_status(room, seat):
+    account = _account(room.profiles[seat])
+    status = _shop_details(account, paths.merchant_interest(room.players[seat]))
+    if not _cap():
+        reason = "Bank capacity is disabled in Powered Runs settings."
+    elif _options().get("bank_tag", "off") == "off":
+        reason = "Enable Tag Bank deposit per player in Powered Runs settings."
+    elif room.shared.get(TAG_DEPOSIT):
+        reason = "Your team already deposited this run."
+    elif room.shared.get(TAG_PASS):
+        reason = "Your team skipped banking this run."
+    elif account["blocked"]:
+        reason = "Your Bank is paused because saved receipts disagree."
+    elif room.trade["status"] != "idle" or any(room.choice_waiting(i) or room.reward_waiting(i) for i in (0, 1)):
+        reason = "Finish the pending shop choices or trade first."
+    elif options := _deposit_options(room):
+        costs = " or ".join(str(2 * DEPOSIT_CHOICES[key]) for key in options)
+        reason = f"Costs {costs} team coins. Both players approve."
+        if seat == 1:
+            reason += " The host opens the deposit."
+        status["canOpen"] = seat == 0
+    else:
+        minimum = 50 if _options().get("bank_tag") == "50" else 25
+        if room.shared["gold"] < 2 * minimum:
+            reason = f"The team needs at least {2 * minimum} coins."
+        elif account["coins"] + minimum > _cap():
+            reason = "Your Bank does not have room for the deposit."
+        else:
+            reason = "The deposit does not fit both Banks."
+    status["reason"] = reason
+    return status
+
+
+def _shop_details(account, interest, reason=""):
+    return {**account, "capacity": _cap(), "manual": _offers_withdrawal(), "autoSave": _auto_save(),
+            "autoLimit": _automatic_limit(), "interest": interest, "reason": reason, "canOpen": False}
+
+
+def _settle_tag_deposit(room, proposal):
+    lead = room.players[0]
+    origin = lead.get(ORIGIN) or lead.get("started_at")
+    profiles = []
+    for seat, (profile, credits) in enumerate(zip(room.profiles, proposal["credits"])):
+        ledger = bank_ledger.deposit(_ledger(profile), f"tag:{origin}:{seat}", credits, _cap())
+        profiles.append({**profile, BANK: ledger})
+    room.profiles[:] = profiles
+    room.shared["gold"] -= 2 * proposal["amount"]
+    room.shared[TAG_DEPOSIT] = proposal["amount"]
+    lead.pop(TAG_PROPOSAL)
+    for player in room.players:
+        player["gold_leaving_shop"] = room.shared["gold"]
+    room.sync()
+
+
+def _terminal_credit(run, profile, share, seat):
+    loop = run.get("loop", 0)
+    if (run.get(TERMINAL) or {}).get("loop") == loop:
+        return profile, 0
+    origin = run.get(ORIGIN) or run.get("history_id")
+    if not origin:
+        return profile, 0
+    ledger = _ledger(profile)
+    key = f"terminal:{origin}:{loop}:{seat}"
+    status = bank_ledger.summary(ledger)
+    saved = ledger["deposits"].get(key)
+    if saved is None:
+        saved = 0 if status["blocked"] else min(share, max(0, _cap() - status["coins"]))
+        if saved:
+            ledger = bank_ledger.deposit(ledger, key, saved, _cap())
+    saved = min(share, saved)
+    run[TERMINAL] = {"loop": loop, "share": share, "saved": saved, "overflow": share - saved,
+                     "next": min(_automatic_limit(), bank_ledger.summary(ledger)["coins"])}
+    return ({**profile, BANK: ledger} if saved else profile), saved
+
+
+def _eligible_terminal(run):
+    import mod_modes
+
+    return (_auto_save() and run.get("stage") in ("complete", "gameover")
+            and run.get("challenge_level", 0) >= 0 and not run.get("secret_challenge")
+            and (run.get("easy") or not mod_modes.no_progress(run)))
+
+
+def finish_tag(room):
+    if not all(_eligible_terminal(run) for run in room.players):
+        return
+    half, odd = divmod(room.shared["gold"], 2)
+    for seat, (run, profile) in enumerate(zip(room.players, room.profiles)):
+        room.profiles[seat], saved = _terminal_credit(run, profile, half + (odd if seat == 0 else 0), seat)
+        room.shared["gold"] -= saved
+    room.sync()
+
+
+def install_terminal(game):
+    original = getattr(game, "finish_duel", None)
+    if original is None or getattr(original, "_powered_bank_terminal", False):
+        return
+
+    @wraps(original)
+    def finish(run, *args, **kwargs):
+        before = len(run.get("timeline", ()))
+        result = original(run, *args, **kwargs)
+        if (len(run.get("timeline", ())) > before and run.get("history_mode") != "tag"
+                and _eligible_terminal(run)):
+            profile = storage.profile()
+            updated, saved = _terminal_credit(run, profile, run["gold"], 0)
+            if updated != profile:
+                storage.write(storage.ROOT / "profile.json", updated)
+            run["gold"] -= saved
+            game.save(run)
+        return result
+
+    finish._powered_bank_terminal = True
+    game.finish_duel = finish
 
 
 def _clear_tag_offer(player):
@@ -285,6 +450,9 @@ def install():
 
     @wraps(original_start)
     def start(run, rng=None):
+        import campaign
+
+        install_terminal(campaign)
         original_start(run, rng)
         if ORIGIN not in run:
             run[ORIGIN] = uuid4().hex
@@ -347,7 +515,16 @@ def install():
         merged = original_merge(incoming, current)
         local = current.get(BANK) if isinstance(current, dict) else None
         remote = incoming.get(BANK) if isinstance(incoming, dict) else None
-        if local or remote:
+        current_id = current.get(ACCOUNT_ID) if isinstance(current, dict) else None
+        remote_id = incoming.get(ACCOUNT_ID) if isinstance(incoming, dict) else None
+        if current_id:
+            merged[ACCOUNT_ID] = current_id
+        if current_id and remote_id and current_id != remote_id:
+            if local is None:
+                merged.pop(BANK, None)
+            else:
+                merged[BANK] = local
+        elif local or remote:
             merged[BANK] = bank_ledger.merge(local, remote)
         return merged
 
@@ -375,6 +552,19 @@ def install():
 
     @wraps(original_apply)
     def apply(self, seat, action, value):
+        if action == "relic-pick" and value == OPEN:
+            if self.phase != "shop" or not _shop_status(self, seat)["canOpen"]:
+                raise ValueError("The team Bank is not available now.")
+            choices = _deposit_options(self)
+            lead = self.players[0]
+            if len(choices) == 1:
+                _offer_tag(self, _tag_terms(self, DEPOSIT_CHOICES[choices[0]]), in_shop=True)
+            else:
+                lead[PICK_DEPOSIT] = "shop"
+                lead["relic_offer"] = {"title": "Tag Bank · Choose a team deposit",
+                                       "options": [*choices, DECLINE], "rerolls_left": 0}
+                lead["relic_picks"] = 1
+            return
         if action == "relic-pick" and isinstance(value, str) and value in MANUAL_CHOICES:
             with self.scope(seat):
                 profile, amount = _claim_manual(self.players[seat], value, self.profiles[seat], self.shared["gold"])
@@ -391,8 +581,8 @@ def install():
             terms = _tag_terms(self, DEPOSIT_CHOICES[value])
             if not terms:
                 raise ValueError("That deposit no longer fits both accounts.")
-            lead.pop(PICK_DEPOSIT)
-            _offer_tag(self, terms)
+            in_shop = lead.pop(PICK_DEPOSIT) == "shop"
+            _offer_tag(self, terms, in_shop)
             return
         if action == "relic-pick" and isinstance(value, str) and value in RESPONSES:
             lead = self.players[0]
@@ -419,6 +609,8 @@ def install():
                     raise ValueError("The Bank terms changed. Decline the deposit to continue.")
                 proposal["ready"][seat] = True
                 _clear_tag_offer(self.players[seat])
+                if proposal.get("in_shop") and all(proposal["ready"]):
+                    _settle_tag_deposit(self, proposal)
             self.try_leave()
             return
         if self.players and any(self.players[0].get(key) for key in (TAG_PROPOSAL, PICK_DEPOSIT)) and action in ("shop-lock", "shop-cart"):
@@ -459,21 +651,8 @@ def install():
         if not all(proposal["ready"]):
             return
 
-        cap = _cap()
-        origin = lead.get(ORIGIN) or lead.get("started_at")
-        profiles = []
-        for seat, (profile, credits) in enumerate(zip(self.profiles, proposal["credits"])):
-            key = f"tag:{origin}:{seat}"
-            ledger = bank_ledger.deposit(_ledger(profile), key, credits, cap)
-            profiles.append({**profile, BANK: ledger})
         result = original_leave(self)
-        self.profiles[:] = profiles
-        self.shared["gold"] -= 2 * proposal["amount"]
-        self.shared[TAG_DEPOSIT] = proposal["amount"]
-        lead.pop(TAG_PROPOSAL)
-        for player in self.players:
-            player["gold_leaving_shop"] = self.shared["gold"]
-        self.sync()
+        _settle_tag_deposit(self, proposal)
         return result
 
     @wraps(original_random)
@@ -484,6 +663,8 @@ def install():
     def view(room, seat):
         result = original_view(room, seat)
         result["run"]["powered_bank_overview"] = _account(room.profiles[seat])
+        if room.phase == "shop":
+            result["run"]["powered_bank_shop"] = _shop_status(room, seat)
         return result
 
     start._powered_bank = True

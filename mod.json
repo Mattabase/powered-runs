@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.30.7",
+  "version": "0.31.1",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -689,8 +689,8 @@
     },
     {
       "id": "bank_cap",
-      "hint": "Auto pays at the start of a new run. Manual offers a personal withdrawal or keeps savings for later.",
-      "default": "150",
+      "hint": "Auto-save options bank coins when the run ends. The chosen amount is withdrawn at the next opening, with the option to withdraw more or keep the rest.",
+      "default": "150_auto50",
       "label": "Bank capacity and opening payout",
       "type": "choice",
       "choices": [
@@ -709,7 +709,19 @@
         {
           "value": "300_manual",
           "label": "300 coins · Manual withdrawal"
-        }
+        },
+        {"value": "75_auto0", "label": "75 cap · Auto-save · Withdraw by choice"},
+        {"value": "75_auto25", "label": "75 cap · Auto-save · Withdraw up to 25"},
+        {"value": "75_auto50", "label": "75 cap · Auto-save · Withdraw up to 50"},
+        {"value": "75_autoall", "label": "75 cap · Auto-save · Withdraw all"},
+        {"value": "150_auto0", "label": "150 cap · Auto-save · Withdraw by choice"},
+        {"value": "150_auto25", "label": "150 cap · Auto-save · Withdraw up to 25"},
+        {"value": "150_auto50", "label": "150 cap · Auto-save · Withdraw up to 50"},
+        {"value": "150_autoall", "label": "150 cap · Auto-save · Withdraw all"},
+        {"value": "300_auto0", "label": "300 cap · Auto-save · Withdraw by choice"},
+        {"value": "300_auto25", "label": "300 cap · Auto-save · Withdraw up to 25"},
+        {"value": "300_auto50", "label": "300 cap · Auto-save · Withdraw up to 50"},
+        {"value": "300_autoall", "label": "300 cap · Auto-save · Withdraw all"}
       ]
     },
     {

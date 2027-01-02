@@ -17,7 +17,7 @@ export const poweredOptions = Object.freeze({
   "mastery_relics": "off_24",
   "millennium_starters": "mixed",
   "starting_coins": "300",
-  "bank_cap": "150",
+  "bank_cap": "150_auto50",
   "bank_tag": "off"
 });
 export const balancedOptions = Object.freeze({
@@ -149,6 +149,7 @@ export default async function installRelayContracts(api) {
   continueForgeRewards(api);
   showRunDashboard(api);
   showRewardQueue(api);
+  showBank(api);
   showShopUnfusion(api);
   labelRivalRewards();
   showCharacterMastery(api);
@@ -635,6 +636,19 @@ export function runDashboard(state, content) {
   }
   const account = run.powered_bank_overview || state.profile?.powered_coin_bank;
   if (Number.isFinite(account?.coins)) rows.push(["Your Bank savings", `${account.coins.toLocaleString()} coins`]);
+  for (const payout of [run.powered_bank_payout, run.powered_bank_extra_payout]) {
+    if (!payout?.rejected && Number.isFinite(payout?.coins) && payout.coins > 0) {
+      rows.push([payout.automatic ? "Automatic opening Bank payout" : "Your opening Bank withdrawal",
+        `${payout.coins.toLocaleString()} coins`]);
+    }
+  }
+  const saved = run.powered_bank_terminal;
+  if (Number.isFinite(saved?.saved)) {
+    rows.push([team ? "Your share of leftover team coins" : "Leftover coins before banking", `${saved.share} coins`]);
+    rows.push(["Saved in your Bank", `${saved.saved} coins`]);
+    if (saved.overflow) rows.push(["Left outside the Bank", `${saved.overflow} coins`]);
+    rows.push(["Your next automatic Bank payout", `${saved.next} coins`]);
+  }
   if (run.relic_offer?.title) rows.push(["Your pending choice", run.relic_offer.title]);
   if (team && run.powered_teammate_status) rows.push(["Teammate", run.powered_teammate_status]);
   if (Array.isArray(content?.cards) && run.selected?.length) {
@@ -651,10 +665,6 @@ export function runDashboard(state, content) {
     if (settled.length) {
       const coins = settled.reduce((total, row) => total + row.coins, 0);
       rows.push(["Coins in the native duel record", coins.toLocaleString() + " coins"]);
-    }
-    const withdrawal = run.powered_bank_payout;
-    if (!withdrawal?.rejected && Number.isFinite(withdrawal?.coins) && withdrawal.coins > 0) {
-      rows.push(["Your opening Bank withdrawal", withdrawal.coins.toLocaleString() + " coins"]);
     }
     rows.push(["Monsters upgraded", String(Object.keys(run.powered_card_upgrades || {}).length)]);
     if (Number.isInteger(run.powered_mastery?.xp_gained)) {
@@ -810,6 +820,63 @@ function showRunDashboard(api) {
       close.focus();
     });
     anchor.before(launch);
+  };
+  new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
+  refresh();
+}
+
+function showBank(api) {
+  let saved = "";
+  let pending = false;
+  const refresh = () => {
+    const state = api.state?.();
+    const run = state?.run;
+    const profile = state?.profile;
+    const owner = profile?.powered_bank_account_id;
+    const ledger = profile?.powered_coin_bank;
+    if (!pending && run?.history_mode === "tag" && owner && ledger && api.command) {
+      const receipt = JSON.stringify([owner, ledger]);
+      if (receipt !== saved) {
+        pending = true;
+        Promise.resolve(api.command("mod:powered-runs:bank-sync", {
+          powered_bank_account_id: owner, powered_coin_bank: ledger,
+        })).then(result => { if (result?.saved) saved = receipt; }, () => {}).finally(() => { pending = false; });
+      }
+    }
+    const anchor = document.querySelector('.tag-shop .tag-shop-turn, [data-mod-menu-button="powered-runs:bank"], [data-mod-menu-button="bank"]');
+    const existing = document.querySelector("[data-powered-bank-shop]");
+    const bank = run?.powered_bank_shop;
+    if (!anchor || !bank) {
+      existing?.remove();
+      return;
+    }
+    const signature = JSON.stringify(bank);
+    if (existing?.dataset.poweredBankShop === signature && existing.previousElementSibling === anchor) return;
+    existing?.remove();
+    const entry = document.createElement("section");
+    entry.dataset.poweredBankShop = signature;
+    entry.style.cssText = "padding:.65rem;margin:.35rem;border:1px solid #586d75;border-radius:.5rem";
+    const title = document.createElement("strong");
+    title.textContent = `Bank · ${bank.coins} / ${bank.capacity} coins saved`;
+    const note = document.createElement("div");
+    const payout = !bank.capacity ? "" : bank.autoSave && bank.autoLimit
+      ? ` Up to ${bank.autoLimit} coins pay out at opening. Withdraw more there or keep your savings.`
+      : bank.manual ? " Choose a withdrawal when your next run starts."
+      : " Savings pay out when your next run starts.";
+    const terminal = bank.autoSave ? (run.history_mode === "tag"
+      ? " Leftover team coins are split evenly at run end, with an odd coin going to the host. Each Bank cap applies."
+      : " Leftover coins are saved at the end of the run, up to your cap.") : "";
+    note.textContent = `${bank.reason}${terminal}${payout}${bank.interest ? ` Your Merchant interest is up to ${bank.interest} coins.` : ""}`;
+    entry.append(title, note);
+    if (bank.canOpen) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.dataset.do = "relic-pick";
+      open.dataset.relic = "powered_bank_shop_open";
+      open.textContent = "Review Bank deposit";
+      entry.append(open);
+    }
+    anchor.after(entry);
   };
   new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
   refresh();

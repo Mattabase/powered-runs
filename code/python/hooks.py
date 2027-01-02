@@ -115,6 +115,7 @@ def on_cards_installed(game):
     corruption.install()
     evolution.install(game)
     trials.install(game)
+    bank.install_terminal(game)
     native_fusion.install()
     unfusion.install()
     dashboard.install()
