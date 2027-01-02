@@ -708,15 +708,30 @@ function showRunDashboard(api) {
 }
 
 function showShopUnfusion(api) {
+  let shown = null;
   const refresh = () => {
     const run = api.state?.()?.run;
     const row = document.querySelector('.shop-layout, .tag-shop-turn, button[data-tag="shop-lock"][data-intent="next"]');
     const existing = document.querySelector("[data-powered-unfusion-shop]");
+    const offer = run?.relic_offer;
+    const reviewing = offer?.title?.startsWith("Unfuse a Tablet relic");
+    if (!reviewing) shown = null;
+    if (row && reviewing && run.history_mode !== "tag" && !document.querySelector("dialog[open]")
+        && shown !== offer.title) {
+      shown = offer.title;
+      const resume = document.createElement("button");
+      resume.type = "button";
+      resume.hidden = true;
+      resume.dataset.do = "shop";
+      row.before(resume);
+      resume.click();
+      resume.remove();
+    }
     const visit = run?.powered_unfusion_visit;
     const used = visit?.[0] === (run?.loop || 0) && visit?.[1] === run?.round;
     const visible = row && run?.stage === "shop" && run.powered_tablet_results?.length
       && (run.history_mode !== "tag" || run.powered_unfusion_host)
-      && !used && !run.powered_unfusion_proposal;
+      && !used && !reviewing && !run.powered_unfusion_proposal;
     if (!visible) {
       existing?.remove();
       return;
