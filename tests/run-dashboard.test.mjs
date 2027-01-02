@@ -2,6 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { openingDeckSummary, ownedEffectRows, pendingVictoryChoices, runDashboard } from "../code/main.js";
 
+test("recap uses native duel receipts and omits a rejected Bank withdrawal",()=>{
+  const rows=runDashboard({run:{
+    stage:"gameover",gold:110,powered_bank_payout:{coins:50,rejected:true},
+    timeline:[{duel:1,won:true,coins:70},{duel:2,won:false,coins:0},{won:true,coins:900}],
+  }});
+  assert.deepEqual(rows, [
+    ["Wallet","110 coins"],["Run result","Run ended"],["Duels won","1"],
+    ["Coins in the native duel record","70 coins"],["Monsters upgraded","0"],
+  ]);
+});
+
 test("shows authored conditions only for currently owned relics and uses the current Reliquary terms",()=>{
   const content={artifacts:{light:["Light Orb",25,"LIGHT monsters gain 200 ATK/DEF."],dark:["Dark Orb",25,"DARK bonus."]}};
   assert.deepEqual(ownedEffectRows({

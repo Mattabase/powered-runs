@@ -601,6 +601,11 @@ export function openingDeckSummary(run, cards) {
   return `${main.length} main cards · ${low} Level 1–4 monsters · ${high} Level 5+ monsters`;
 }
 
+export function recapDuelRows(run) {
+  const timeline = Array.isArray(run?.timeline) ? run.timeline : [];
+  return timeline.filter(row => row && typeof row.won === "boolean" && Number.isInteger(row.duel));
+}
+
 export function runDashboard(state, content) {
   const run = state?.run;
   if (!run) return [];
@@ -638,8 +643,19 @@ export function runDashboard(state, content) {
   }
   if (["complete", "gameover"].includes(run.stage)) {
     rows.push(["Run result", run.stage === "complete" ? "Campaign complete" : "Run ended"]);
-    const won = (run.history || []).filter(result => result.winner === 0).length;
+    const timeline = recapDuelRows(run);
+    const won = timeline.length ? timeline.filter(row => row.won).length
+      : (run.history || []).filter(result => result.winner === 0).length;
     rows.push(["Duels won", String(won)]);
+    const settled = timeline.filter(row => Number.isFinite(row.coins));
+    if (settled.length) {
+      const coins = settled.reduce((total, row) => total + row.coins, 0);
+      rows.push(["Coins in the native duel record", coins.toLocaleString() + " coins"]);
+    }
+    const withdrawal = run.powered_bank_payout;
+    if (!withdrawal?.rejected && Number.isFinite(withdrawal?.coins) && withdrawal.coins > 0) {
+      rows.push(["Your opening Bank withdrawal", withdrawal.coins.toLocaleString() + " coins"]);
+    }
     rows.push(["Monsters upgraded", String(Object.keys(run.powered_card_upgrades || {}).length)]);
     if (Number.isInteger(run.powered_mastery?.xp_gained)) {
       rows.push(["Character mastery gained", `+${run.powered_mastery.xp_gained} XP`]);
@@ -747,6 +763,23 @@ function showRunDashboard(api) {
         list.append(card);
       }
       panel.append(heading, list);
+      const timeline = ending ? recapDuelRows(state?.run).slice(-6) : [];
+      if (timeline.length) {
+        const recent = document.createElement("details");
+        recent.style.cssText = "margin:.7rem 0;padding:.65rem .8rem;border:1px solid #486071;border-radius:.55rem";
+        const name = document.createElement("summary");
+        name.textContent = "Recent duels";
+        const history = document.createElement("ol");
+        for (const row of timeline) {
+          const item = document.createElement("li");
+          const loop = row.loop > 1 ? "Loop " + row.loop + " · " : "";
+          const coins = Number.isFinite(row.coins) ? " · " + row.coins.toLocaleString() + " recorded coins" : "";
+          item.textContent = loop + "Duel " + row.duel + (row.won ? " · Win" : " · Loss") + coins;
+          history.append(item);
+        }
+        recent.append(name, history);
+        panel.append(recent);
+      }
       const effects = ownedEffectRows(state?.run, content);
       if (effects.length) {
         const group = document.createElement("details");
