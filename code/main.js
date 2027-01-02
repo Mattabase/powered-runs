@@ -845,18 +845,19 @@ function showBank(api) {
     }
     const anchor = document.querySelector('.tag-shop-turn, [data-mod-menu-button="powered-runs:bank"], [data-mod-menu-button="bank"]');
     const layout = document.querySelector(".shop-layout");
+    const stock = layout?.querySelector(".shop-stock, .packs");
     const existing = document.querySelector("[data-powered-bank-shop]");
     const bank = run?.powered_bank_shop;
-    if (!anchor || !layout || !bank) {
+    if (!anchor || !stock || !bank) {
       existing?.remove();
       return;
     }
     const signature = JSON.stringify(bank);
-    if (existing?.dataset.poweredBankShop === signature && existing.parentElement === layout) return;
+    if (existing?.dataset.poweredBankShop === signature && existing.parentElement === stock) return;
     existing?.remove();
     const entry = document.createElement("section");
     entry.dataset.poweredBankShop = signature;
-    entry.style.cssText = "box-sizing:border-box;grid-column:1 / -1;max-width:100%;padding:.6rem .8rem;margin:.35rem;border:1px solid #586d75;border-radius:.5rem;background:#173342;line-height:1.35;overflow-wrap:anywhere";
+    entry.style.cssText = "box-sizing:border-box;grid-column:1 / -1;align-self:start;max-width:100%;padding:.6rem .8rem;margin:.35rem;border:1px solid #586d75;border-radius:.5rem;background:#173342;line-height:1.35;overflow-wrap:anywhere";
     const title = document.createElement("strong");
     title.textContent = `Bank · ${bank.coins} / ${bank.capacity} coins saved`;
     const note = document.createElement("div");
@@ -877,7 +878,9 @@ function showBank(api) {
       open.textContent = "Review Bank deposit";
       entry.append(open);
     }
-    layout.prepend(entry);
+    const heading = stock.querySelector(":scope > h3");
+    if (heading) heading.after(entry);
+    else stock.prepend(entry);
   };
   new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
   refresh();
