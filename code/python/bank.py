@@ -1,5 +1,6 @@
 """Carry banked campaign coins into a fresh run once."""
 
+import json
 from functools import wraps
 from pathlib import Path
 from uuid import uuid4
@@ -10,6 +11,7 @@ from . import bank_ledger, paths
 
 MOD_ID = "powered-runs"
 BANK = "powered_coin_bank"
+ACCOUNT_ID = "powered_bank_account_id"
 PAYOUT = "powered_bank_payout"
 TAG_DEPOSIT = "powered_tag_bank_deposit"
 TAG_PROPOSAL = "powered_tag_bank_proposal"
@@ -46,6 +48,19 @@ def _ledger(profile):
 
 def _account(profile):
     return bank_ledger.summary(_ledger(profile))
+
+
+def _resume_profile(current, saved, seat):
+    if not saved.get(BANK):
+        return current
+    owner = saved.get(ACCOUNT_ID)
+    same_owner = bool(owner and owner == current.get(ACCOUNT_ID))
+    # Only the host owns this local save. Never infer the identity of a legacy guest.
+    legacy_host = (seat == 0 and not owner and current.get(BANK)
+                   and _ledger(saved)["legacy"] == _ledger(current)["legacy"])
+    if not (same_owner or legacy_host):
+        return current
+    return {**current, BANK: bank_ledger.merge(current.get(BANK), saved[BANK])}
 
 
 def _put(profile, value):
@@ -142,7 +157,10 @@ def _claim_manual(run, key, profile, wallet):
     amounts = bank_ledger.plan_claim(frozen, min(WITHDRAW[key], content.MAX_COINS - wallet))
     paid = sum(amounts.values())
     identity = "manual:" + run[ORIGIN]
-    applied = bank_ledger.claim(_ledger(profile), identity, amounts)
+    ledger = _ledger(profile)
+    if identity in ledger["claims"]:
+        raise ValueError("This Bank withdrawal was already paid. Keep the remaining coins to continue.")
+    applied = bank_ledger.claim(ledger, identity, amounts)
     if applied is None:
         raise ValueError("Those savings are no longer available. Keep the remaining coins to continue.")
     run[MANUAL] = {"id": identity, "coins": paid}
@@ -199,6 +217,7 @@ def _clear_tag_offer(player):
 
 def install():
     import choice_relics
+    import mobile_backend
     import mod_hooks
     import random_cards
     from tag_campaign import TagCampaign
@@ -216,6 +235,42 @@ def install():
     original_random = random_cards.relic_allowed
     original_choose = choice_relics.choose_relic
     original_view = TagCampaign.view
+    original_profile = storage.profile
+    original_dispatch = mobile_backend.dispatch
+
+    @wraps(original_profile)
+    def profile():
+        value = original_profile()
+        if not value.get(ACCOUNT_ID):
+            value[ACCOUNT_ID] = uuid4().hex
+            storage.write(storage.ROOT / "profile.json", value)
+        return value
+
+    @wraps(original_dispatch)
+    def dispatch(raw):
+        request = json.loads(raw)
+        action = request.get("action")
+        if action == "tag-resume":
+            value = request.get("value") or {}
+            profiles = value.get("profiles")
+            slot = value.get("slot")
+            if slot is not None and isinstance(profiles, list) and len(profiles) == 2 and all(
+                isinstance(entry, dict) for entry in profiles
+            ):
+                saved = storage.tag_slot_data(int(slot))
+                previous = (saved or {}).get("profiles") or ()
+                if len(previous) == 2:
+                    value["profiles"] = [_resume_profile(current, prior, seat) for seat, (current, prior)
+                                         in enumerate(zip(profiles, previous))]
+                    raw = json.dumps(request)
+        result = original_dispatch(raw)
+        room = mobile_backend.tag_session
+        if room and action in ("tag-command", "tag-resume", "tag-restore"):
+            current = storage.profile()
+            updated = _resume_profile(current, room.profiles[0], 0)
+            if updated != current:
+                storage.write(storage.ROOT / "profile.json", updated)
+        return result
 
     @wraps(original_start)
     def start(run, rng=None):
@@ -423,6 +478,8 @@ def install():
     start._powered_bank = True
     mod_hooks.run_started = start
     storage.record_run_start = record
+    storage.profile = profile
+    mobile_backend.dispatch = dispatch
     storage.merge_room_profile = merge
     storage.read = read
     mod_events.reward = reward
