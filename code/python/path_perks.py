@@ -2,7 +2,7 @@
 
 from functools import wraps
 
-from . import deck_fit, elite, paths, rival
+from . import companions, deck_fit, elite, paths, rival
 
 REROLL_USED = "powered_merchant_reroll"
 
@@ -14,13 +14,16 @@ def stock(game, run, items):
 
     if paths.rank(run, "merchant") < 3 or random_cards.has_pool(run):
         return
-    sold = {item.get("id") for item in items if item.get("kind") == "single"}
+    if any(item.get("shop_upgrade_bonus") == "specialist" for item in items):
+        return
+    sold = {game.limit_identity(card) for item in items if item.get("kind") == "single"
+            for card in (item.get("bundle") or (item.get("id"),)) if card in game.BY_ID}
     _, owned, candidates = deck_fit._ranked_cards(run, (), len(run["pool"]), game)
     ranked = sorted(candidates, key=lambda row: (-row[0], owned[row[2]], row[1]))
-    for _, card, _, _ in ranked:
-        if (card not in sold and card not in custom_cards.IDS and not random_cards.is_random(card)
+    for _, card, identity, _ in ranked:
+        if (identity not in sold and card not in custom_cards.IDS and not random_cards.is_random(card)
                 and unlocks.card_allowed(game.BY_ID[card])):
-            price = 12 if paths.strength() == 2 else 16
+            price = companions.single_price(run, 12 if paths.strength() == 2 else 16)
             items.append({"kind": "single", "id": card, "price": price, "sold": False})
             return
 

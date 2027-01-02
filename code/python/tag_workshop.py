@@ -116,7 +116,10 @@ def install():
             for reward in rewards.values():
                 if reward.get("label"):
                     reward["label"] += SHOP_SUFFIX
+        from . import scout
         for opponent, service in _offers(mark).items():
+            if scout.replaces_workshop(result["run"], opponent):
+                continue
             reward = rewards.get(str(opponent))
             if reward and reward.get("label"):
                 reward["label"] += " · " + service["label"]
@@ -135,19 +138,22 @@ def install():
             and self.phase == "duel"
             and (self.duel or {}).get("mode") != "pvp"
         )
+        from . import scout
         offers = _offers(mark)
         # If both seats choose a different Workshop reward, the host's pick wins.
         selected = next(
-            (offers[run["opponent"]] for run in self.players if run.get("opponent") in offers),
+            (offers[run["opponent"]] for run in self.players if run.get("opponent") in offers
+             and not scout.replaces_workshop(run, run["opponent"])),
             None,
         ) if eligible else None
+        scouting = scout.reward_offer(self.players, offers) if eligible else None
         relay_coins = relay.reward(self.shared.get(relay.KEY) or relay.settings(), events) if eligible else 0
         # Complete Collection 3.0.38 checks membership in this field during
         # the route refresh. Tag can copy a missing lock list as null.
         if self.phase == "duel":
             _normalize_locks(self)
         result = original_finish(self, winner, lp, events, reason)
-        if selected:
+        if selected and not scouting:
             _pay(self, selected)
         if relay_coins:
             import content

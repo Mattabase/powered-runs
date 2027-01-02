@@ -2,7 +2,7 @@
   "format": 1,
   "id": "powered-runs",
   "name": "Powered Runs (WIP)",
-  "version": "0.21.3",
+  "version": "0.22.0",
   "game": "0.2.74",
   "description": "Work in progress. Named scouting routes, varied elite risks, and distinct progression perks.",
   "options": [
@@ -243,9 +243,9 @@
     },
     {
       "id": "rival_rematches",
-      "hint": "Powerful elites add 2,000 enemy LP. Standard adds 1,000. Varied adds 1,000 and a disclosed opening-hand penalty.",
+      "hint": "Scout rewards default to Powerful except with Standard elites. Choose an explicit Standard reward or turn rewards off while keeping scouting intel.",
       "default": "on",
-      "label": "Rival rematches and elite routes",
+      "label": "Rival rematches, elites and scouting",
       "type": "choice",
       "choices": [
         {
@@ -279,6 +279,54 @@
         {
           "value": "off_elites_varied",
           "label": "Rivals off · Varied elites"
+        },
+        {
+          "value": "on_scout_off",
+          "label": "Rivals on · Powerful elites · Scout rewards off"
+        },
+        {
+          "value": "on_elites_standard_scout_off",
+          "label": "Rivals on · Standard elites · Scout rewards off"
+        },
+        {
+          "value": "on_elites_off_scout_off",
+          "label": "Rivals on · Elites off · Scout rewards off"
+        },
+        {
+          "value": "off_scout_off",
+          "label": "Rivals off · Powerful elites · Scout rewards off"
+        },
+        {
+          "value": "off_elites_standard_scout_off",
+          "label": "Rivals off · Standard elites · Scout rewards off"
+        },
+        {
+          "value": "off_elites_off_scout_off",
+          "label": "Rivals off · Elites off · Scout rewards off"
+        },
+        {
+          "value": "on_elites_varied_scout_off",
+          "label": "Rivals on · Varied elites · Scout rewards off"
+        },
+        {
+          "value": "off_elites_varied_scout_off",
+          "label": "Rivals off · Varied elites · Scout rewards off"
+        },
+        {
+          "value": "on_scout_standard",
+          "label": "Rivals on · Powerful elites · Standard scout rewards"
+        },
+        {
+          "value": "off_scout_standard",
+          "label": "Rivals off · Powerful elites · Standard scout rewards"
+        },
+        {
+          "value": "on_elites_varied_scout_standard",
+          "label": "Rivals on · Varied elites · Standard scout rewards"
+        },
+        {
+          "value": "off_elites_varied_scout_standard",
+          "label": "Rivals off · Varied elites · Standard scout rewards"
         }
       ]
     },

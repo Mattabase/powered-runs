@@ -3,7 +3,7 @@
 import mod_events
 import run_timeline
 
-from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet
+from . import deck_fit, tag_workshop, rival, mastery, bank, paths, rest, bargains, millennium_combos, piece_hunt, card_work, elite, mystery, settlement, pending_choices, forge_rewards, scout, path_perks, tablet, companions
 
 MOD_ID = "powered-runs"
 WORKSHOP_ITEM = f"{MOD_ID}:workshop"
@@ -68,9 +68,15 @@ def on_routes(run, rng):
         rewards[opponent]["label"] += LABEL_SUFFIX
     scout.mark([run], [int(opponent) for opponent in chosen])
     scout.label(run, rewards, persist=True)
+    # A paid scout route is a different bonus. Supply retains its shop access.
+    route = str((run.get(scout.SCOUT) or {}).get("opponent"))
+    if route in chosen and (run.get(scout.SCOUT) or {}).get("level"):
+        chosen.remove(route)
+        rewards[route]["label"] = rewards[route]["label"].replace(LABEL_SUFFIX, "", 1)
 
 
 def on_shop_stocked(run, items, rng):
+    companions.protect_pawn_cards()
     bank.stock(items)
     import campaign
     path_perks.stock(campaign, run, items)
@@ -92,6 +98,7 @@ def on_cards_installed(game):
     millennium_combos.install()
     piece_hunt.install()
     card_work.enable()
+    companions.protect_pawn_cards()
     elite.install(game)
     mystery.install(game, choose_rewards=True, expanded_events=True, extra_events=True)
     tablet.install()

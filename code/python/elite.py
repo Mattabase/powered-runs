@@ -14,14 +14,13 @@ def _visit(run):
 
 def _mark(run, rewards, workshop=(), count=1):
     import content
-    import mod_events
     import mod_modes
     import run_timeline
 
     from . import scout
 
     run.pop(MARK, None)
-    mode = mod_events.options().get("powered-runs", {}).get("rival_rematches", "on")
+    mode = rival.route_mode()
     varied = mode.endswith("_elites_varied")
     routes = run.get("routes") or ()
     if (

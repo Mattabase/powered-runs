@@ -12,12 +12,19 @@ BEATEN = "powered_rival_wins"
 PRIZE = "powered_rival_card"
 
 
+def route_mode():
+    import mod_events
+
+    value = mod_events.options().get(MOD_ID, {}).get("rival_rematches", "on")
+    return value.partition("_scout_")[0]
+
+
 def settings():
     import mod_events
 
     options = mod_events.options().get(MOD_ID, {})
     return {
-        "enabled": options.get("rival_rematches", "on").split("_elites_", 1)[0] != "off",
+        "enabled": route_mode().split("_elites_", 1)[0] != "off",
         "lp": {"0": 0, "1000": 1000, "2000": 2000}.get(options.get("rival_lp", "1000"), 1000),
         "choices": {"3": 3, "6": 6, "all": None}.get(options.get("rival_cards", "6"), 6),
     }
