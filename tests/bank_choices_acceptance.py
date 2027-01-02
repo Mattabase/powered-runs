@@ -7,9 +7,9 @@ root = Path(sys.argv[1]).resolve()
 sys.path[:0] = [str(root), str(root / "game")]
 import game_path
 game_path.install()
+import mobile_backend
 import campaign
 import mod_events
-import mobile_backend
 import storage
 from tag_campaign import TagCampaign
 from mods.m_powered_runs import bank, bank_ledger
