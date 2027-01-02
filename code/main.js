@@ -851,7 +851,7 @@ function showBank(api) {
       return;
     }
     const signature = JSON.stringify(bank);
-    if (existing?.dataset.poweredBankShop === signature && existing.previousElementSibling === anchor) return;
+    if (existing?.dataset.poweredBankShop === signature && existing.parentElement === anchor.parentElement) return;
     existing?.remove();
     const entry = document.createElement("section");
     entry.dataset.poweredBankShop = signature;
@@ -876,7 +876,7 @@ function showBank(api) {
       open.textContent = "Review Bank deposit";
       entry.append(open);
     }
-    anchor.after(entry);
+    anchor.parentElement?.append(entry);
   };
   new MutationObserver(refresh).observe(document.documentElement, {childList:true, subtree:true});
   refresh();
