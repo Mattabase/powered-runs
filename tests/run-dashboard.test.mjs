@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { openingDeckSummary, pendingVictoryChoices, runDashboard } from "../code/main.js";
+import { openingDeckSummary, ownedEffectRows, pendingVictoryChoices, runDashboard } from "../code/main.js";
+
+test("shows authored conditions only for currently owned relics and uses the current Reliquary terms",()=>{
+  const content={artifacts:{light:["Light Orb",25,"LIGHT monsters gain 200 ATK/DEF."],dark:["Dark Orb",25,"DARK bonus."]}};
+  assert.deepEqual(ownedEffectRows({
+    artifacts:["light","light","missing"],
+    powered_ember_reliquary:{coins:30,enemy_lp:1800,purified:true},
+  },content),[
+    ["Light Orb","LIGHT monsters gain 200 ATK/DEF."],
+    ["Ember Reliquary","+30 coins per win · Purified"],
+  ]);
+});
 
 test("summarizes only the selected Main Deck and ignores Extra Deck monsters",()=>{
   const cards=new Map([

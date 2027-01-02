@@ -17,3 +17,9 @@ Add **Unfuse relic** to the shop, with an exact material/result preview and a se
 For native or companion fusions, support recipes only where the fusion transaction identifies the consumed copies, owners and relevant state. Older or ambiguous results are unavailable with a reason. Re-fusion must be deliberate and must preserve material counts and charges. Verify cancel, approval, replay and reload on isolated Solo and Tag saves before enabling each recipe family.
 
 The current native fusion event carries only the fused relic ID and a list of consumed piece IDs. It is used for the shop animation and does not preserve previous charge or owner state. The Tablet implementation can reverse its own validated records. Native and companion reversal needs a provenance capture point before consumption and an explicit fusion guard before any recipe is enabled.
+
+## Audited native recipe reversal
+
+The shop supports newly recorded outcomes for Chaos Orb, Amazoness Village, Relic Atlas Citadel Network, and Tag Teamwork Coordinated Assault. These exact recipe shapes have stateless materials at the shop boundary. Receipts carry copy identifiers and explicit team or Solo ownership. A Tag receipt also records the seat that triggered the fusion. Complete Collection's manual Fuse decision remains the normal way to create its first fusion. Releasing its materials marks that recipe deferred. The shop confirmation can later re-fuse the same copies without replaying acquisition payouts.
+
+An existing result with missing provenance, a reacquired input that would produce duplicate ownership, an unsupported effect state, or a nested recipe remains unavailable. An unrelated recipe can still fuse while recorded materials stay separated.

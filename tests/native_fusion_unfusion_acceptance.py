@@ -36,6 +36,9 @@ def solo_case(result):
     receipt = run[nf.RECORDS][result]
     copy_ids = [row["copy"] for row in receipt["inputs"]]
     assert len(set(copy_ids)) == 2 and receipt["owner"] == "solo"
+    duplicate = {**run, "artifacts":[*run["artifacts"], parts[0]]}
+    assert result not in nf.choices(duplicate)
+    assert nf.has_unsupported(duplicate)
     gold = run["gold"]
     for decision in (unfusion.CANCEL, unfusion.APPROVE):
         choice_relics.choose_relic(run, unfusion.OPEN)
@@ -48,10 +51,18 @@ def solo_case(result):
     choice_relics.choose_relic(run, unfusion.APPROVE)
     assert run["artifacts"] == list(parts)
     run["round"] += 1
+    if result == "chaos_orb":
+        run["artifacts"].append("amazoness_standard")
+        run["shop"] = [stock("amazoness_hunters")]
+        campaign.buy_many(run, [0], Random(78))
+        assert set(run["artifacts"]) == {"light", "dark", "amazoness_village"}
+        assert run["gold"] == gold - 10
+        gold = run["gold"]
     choice_relics.choose_relic(run, unfusion.OPEN)
     choice_relics.choose_relic(run, result)
     choice_relics.choose_relic(run, unfusion.APPROVE)
-    assert run["artifacts"] == [result] and run["gold"] == gold
+    assert result in run["artifacts"] and not any(key in run["artifacts"] for key in parts)
+    assert run["gold"] == gold
     assert [row["copy"] for row in run[nf.RECORDS][result]["inputs"]] == copy_ids
     legacy = {**run, nf.RECORDS:{}}
     assert nf.has_unsupported(legacy) and not nf.choices(legacy)
@@ -61,6 +72,21 @@ def solo_case(result):
 
 solo_case("chaos_orb")
 solo_case("relic_atlas_citadel_network")
+nest = "tag_teamwork_unbreakable_bond"
+components = relic_fusions.RECIPES[nest]
+nested = campaign.new_run(0, Random(71), easy=True)
+shop(nested, components[:-1], components[-1])
+campaign.buy_many(nested, [0], Random(78))
+assert nested["artifacts"] == [nest]
+assert nf.has_unsupported(nested) and not nf.choices(nested)
+try:
+    choice_relics.choose_relic(nested, unfusion.OPEN)
+except ValueError as exc:
+    assert "No reversible fusion" in str(exc)
+else:
+    raise AssertionError("The shop offered an unsupported nested relic")
+assert nested["artifacts"] == [nest]
+print("PASS independently fused recipe and untracked nested result remain separate")
 for seat in (0, 1):
     result = "tag_teamwork_coordinated_assault"
     parts = nf.RECIPES[result]
