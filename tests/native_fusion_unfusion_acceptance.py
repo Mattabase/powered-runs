@@ -140,5 +140,8 @@ room.apply(0,"relic-pick",unfusion.APPROVE)
 room.apply(1,"relic-pick",unfusion.APPROVE)
 assert room.shared["rd_deferred"]["chaos_orb"] == ["light","dark"]
 assert not room.apply(1,"rd-fusion",value)
+other = {**value, "key":"amazoness_village","pieces":["amazoness_standard","amazoness_hunters"]}
+assert room.apply(1,"rd-fusion",other)
+assert set(room.shared["artifacts"]) == {"light","dark","amazoness_village"}
 assert room.shared["gold"] == 295
 print("PASS Complete Collection's manual fusion with recipe isolation, Tag provenance, and deferred refusion")
